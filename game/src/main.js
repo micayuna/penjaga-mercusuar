@@ -21,7 +21,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0; // senja terang tanpa blowout pasir/langit
+renderer.toneMappingExposure = 0.85; // senja terang tanpa blowout pasir/langit
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(56, 1, 0.1, 5200);
 function resize() {

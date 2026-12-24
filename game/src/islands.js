@@ -71,10 +71,10 @@ const M = (color, rough = 0.9, extra = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.02, ...extra });
 export const MAT = {
   wood: M(0x77502f, 0.95), woodDark: M(0x4e3319, 0.95), plank: M(0x96683f, 0.95),
-  roof: M(0x9c4226, 0.9), roofBlue: M(0x3d5a76, 0.9), stone: M(0x7d7a72, 1),
+  roof: M(0xb85c38, 0.9), roofBlue: M(0x3d5a76, 0.9), stone: M(0x7d7a72, 1),
   cream: M(0xc7ab7e, 0.95), white: M(0xcfc0a2, 0.85), red: M(0xa83228, 0.8),
-  trunk: M(0x5a3d24, 1), leaf: M(0x265428, 1, { flatShading: true }), leafLight: M(0x356b31, 1),
-  pine: M(0x24513a, 1, { flatShading: true }), rock: M(0x6e6c66, 1, { flatShading: true }),
+  trunk: M(0x5a3d24, 1), leaf: M(0x256b2e, 1, { flatShading: true }), leafLight: M(0x3d8a3a, 1),
+  pine: M(0x265c3e, 1, { flatShading: true }), rock: M(0x6e6c66, 1, { flatShading: true }),
   windowGlow: M(0xffc46b, 0.4, { emissive: 0xff9a2e, emissiveIntensity: 1.6 }),
   lampGlow: M(0xffe2a0, 0.3, { emissive: 0xffb52e, emissiveIntensity: 2.4 }),
 };
@@ -121,8 +121,8 @@ function buildTerrain(isl) {
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const sand = new THREE.Color(0x5c421e), grass = new THREE.Color(0x173a14),
-        grassDry = new THREE.Color(0x66743a), rock = new THREE.Color(0x726a5c),
+  const sand = new THREE.Color(0xc9ad72), grass = new THREE.Color(0x2e7d32),
+        grassDry = new THREE.Color(0x5da24a), rock = new THREE.Color(0x97928a),
         path = new THREE.Color(0x4c3818), under = new THREE.Color(0x7d6a46), tmp = new THREE.Color();
   const ax = isl.dock.x, az = isl.dock.z, bx = isl.light.x, bz = isl.light.z;
   const abx = bx - ax, abz = bz - az, abLen2 = abx * abx + abz * abz;
@@ -535,7 +535,7 @@ export function buildIslands(scene) {
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     return g;
   })();
-  inst(frondGeo, M(0x3a7d34, 1, { side: THREE.DoubleSide }), palmSpots, (s) => {
+  inst(frondGeo, M(0x43a047, 1, { side: THREE.DoubleSide }), palmSpots, (s) => {
     dummy.position.set(s.x + Math.sin(s.rot) * 0.0, s.y + 4.65 * s.s, s.z);
     dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(s.s);
   });
