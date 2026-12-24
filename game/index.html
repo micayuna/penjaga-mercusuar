@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔦</text></svg>">
+<title>PENJAGA MERCUSUAR — Nyalakan 9 Mercusuar Sebelum Badai</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#f4b978;font-family:"Segoe UI",system-ui,Arial,sans-serif;color:#fff}
+  #scene{position:fixed;inset:0;display:block}
+  .panel{background:linear-gradient(160deg,rgba(24,32,52,.82),rgba(48,34,40,.78));border:1px solid rgba(255,214,150,.55);
+    border-radius:12px;box-shadow:0 4px 18px rgba(40,16,0,.35);backdrop-filter:blur(3px)}
+  #quest{position:fixed;top:14px;left:14px;padding:10px 14px 11px;max-width:400px;z-index:5}
+  #quest h1{font-family:Georgia,"Times New Roman",serif;font-size:21px;letter-spacing:2px;color:#ffd98f;text-shadow:0 2px 6px #0009}
+  #quest .obj{font-size:15.5px;font-weight:600;line-height:1.35;margin-top:2px}
+  #quest .sub{font-size:13px;color:#ffe3b3;margin-top:2px}
+  #dots{display:flex;gap:5px;margin-top:7px;align-items:center}
+  .dot{width:17px;height:17px;border-radius:50%;border:2px solid #ffd98f;background:#3a4358;display:grid;place-items:center;font-size:10px}
+  .dot.on{background:radial-gradient(circle at 40% 35%,#fff6cf,#ffb52e 70%);color:#5a3400;box-shadow:0 0 10px #ffbe45}
+  #stormwrap{margin-top:8px}
+  #stormlabel{font-size:12.5px;font-weight:700;letter-spacing:.6px;color:#ffd9c2;display:flex;justify-content:space-between}
+  #stormbar{height:9px;border-radius:5px;background:#20293d;border:1px solid #ffffff55;overflow:hidden;margin-top:3px}
+  #stormfill{height:100%;width:0%;background:linear-gradient(90deg,#ffb52e,#ff7a3c,#c93b4e);transition:width .5s}
+  #compass{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:340px;height:34px;z-index:5;overflow:hidden;padding:0}
+  #compass canvas{display:block}
+  #mapbox{position:fixed;top:14px;right:14px;padding:8px;z-index:5;text-align:center}
+  #minimap{display:block;border-radius:8px}
+  #mapbox .cap{font-size:12px;font-weight:700;letter-spacing:1px;color:#ffd98f;margin-top:4px}
+  #status{position:fixed;left:14px;bottom:14px;padding:10px 14px;z-index:5;min-width:230px}
+  .row{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600;margin:3px 0}
+  .bar{flex:1;height:10px;border-radius:5px;background:#20293d;border:1px solid #ffffff55;overflow:hidden}
+  .bar>i{display:block;height:100%}
+  #staminafill{background:linear-gradient(90deg,#7ee08a,#2fae5f)}
+  #hullfill{background:linear-gradient(90deg,#ffd98f,#e07b39)}
+  #controls{position:fixed;right:14px;bottom:14px;padding:9px 13px;z-index:5;font-size:13px;line-height:1.5;text-align:right}
+  #controls b{color:#ffd98f}
+  #target{font-size:15px;font-weight:800;color:#ffe9bd}
+  #prompt{position:fixed;left:50%;bottom:19%;transform:translateX(-50%);padding:9px 20px;font-size:17px;font-weight:700;z-index:6;display:none}
+  #prompt b{color:#ffd98f}
+  #toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);padding:11px 24px;font-size:18px;font-weight:800;z-index:7;
+    display:none;color:#fff3d6;text-align:center}
+  #dialog{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);width:min(640px,92vw);padding:13px 18px;z-index:7;display:none}
+  #dialog .who{font-family:Georgia,serif;color:#ffd98f;font-size:15px;letter-spacing:1px}
+  #dialog .line{font-size:16.5px;line-height:1.45;margin-top:3px}
+  #bearing{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);padding:10px 18px;z-index:6;display:none;text-align:center}
+  #bearing .big{font-size:19px;font-weight:800}
+  #bearing .bar2{width:300px;height:12px;border-radius:6px;background:#20293d;border:1px solid #ffffff66;margin:7px auto 3px;position:relative;overflow:hidden}
+  #bearingzone{position:absolute;top:0;bottom:0;background:#2fae5f88}
+  #bearingneedle{position:absolute;top:-2px;bottom:-2px;width:5px;background:#ffd98f;border-radius:2px}
+  #holdfill{height:100%;width:0%;background:#ffbe45}
+  #bigmap{position:fixed;inset:0;z-index:8;display:none;place-items:center;background:rgba(20,16,28,.28)}
+  #bigmap .sheet{padding:14px 18px 10px;background:linear-gradient(160deg,rgba(26,32,52,.84),rgba(52,36,38,.8))}
+  #bigmap h2{font-family:Georgia,serif;letter-spacing:2px;color:#ffd98f;font-size:24px;text-align:center}
+  #bigmap .legend{font-size:13.5px;text-align:center;color:#ffe3b3;margin-top:5px}
+  .overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(180deg,rgba(30,20,40,.18),rgba(30,16,24,.42))}
+  .card{padding:30px 44px;text-align:center;max-width:760px;width:min(92vw,760px)}
+  .card h1{font-family:Georgia,serif;font-size:52px;letter-spacing:4px;color:#ffd98f;text-shadow:0 3px 14px #000a;line-height:1.05}
+  .card h2{font-family:Georgia,serif;font-size:34px;letter-spacing:3px;color:#ffd98f}
+  .card p{font-size:16.5px;line-height:1.55;margin:12px 0;color:#fff3e0}
+  .card .keys{font-size:14px;color:#ffe3b3;line-height:1.7}
+  .btn{display:inline-block;margin:8px 6px 2px;padding:13px 34px;font-size:19px;font-weight:800;letter-spacing:1px;cursor:pointer;
+    color:#4a2a00;background:linear-gradient(180deg,#ffe1a0,#ffb52e);border:2px solid #fff0c8;border-radius:12px;box-shadow:0 5px 16px #0007}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:rgba(30,38,60,.85);color:#ffe3b3}
+  .diff{display:inline-block;margin:4px;padding:9px 18px;border-radius:10px;border:2px solid #ffd98f88;cursor:pointer;font-weight:700;font-size:15px;background:rgba(30,38,60,.7)}
+  .diff.sel{background:#ffb52e;color:#4a2a00;border-color:#fff0c8}
+  #mute{position:fixed;top:252px;right:14px;z-index:6;padding:7px 13px;font-size:14px;font-weight:700;cursor:pointer;color:#ffe3b3}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,transparent 62%,rgba(60,20,10,.28) 100%)}
+  #flash{position:fixed;inset:0;pointer-events:none;z-index:4;background:#fff;opacity:0}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="vignette"></div><div id="flash"></div>
+
+<div id="quest" class="panel">
+  <h1>PENJAGA MERCUSUAR</h1>
+  <div class="obj" id="objective">Nyalakan 9 mercusuar sebelum badai menutup rute!</div>
+  <div class="sub" id="questsub">Berlayar antar pulau • panjat menara • arahkan beam</div>
+  <div id="dots"></div>
+  <div id="stormwrap">
+    <div id="stormlabel"><span>⛈ BADAI MENDEKAT</span><span id="stormtime">12:00</span></div>
+    <div id="stormbar"><div id="stormfill"></div></div>
+  </div>
+</div>
+
+<div id="compass" class="panel"><canvas id="compasscv" width="340" height="34"></canvas></div>
+
+<div id="mapbox" class="panel">
+  <canvas id="minimap" width="196" height="196"></canvas>
+  <div class="cap">PETA RUTE • M = PETA BESAR</div>
+</div>
+<button id="mute" class="panel">🔊 Suara</button>
+
+<div id="status" class="panel">
+  <div class="row"><span>🏃 Stamina</span><div class="bar"><i id="staminafill" style="width:100%"></i></div></div>
+  <div class="row" id="hullrow"><span>⛵ Lambung</span><div class="bar"><i id="hullfill" style="width:100%"></i></div><span id="hullnum">100</span></div>
+  <div class="row"><span>🛢 Minyak lampu</span><b id="oil">1</b><span>🐚 Kerang</span><b id="shells">0</b><span>📖 Logbook</span><b id="pages">0/9</b></div>
+  <div class="row"><span>⭐ Skor</span><b id="score">0</b><span id="wind"></span></div>
+</div>
+
+<div id="controls" class="panel">
+  <div id="target">🎯 Tanjung Emas • 0 m</div>
+  <div><b>WASD</b> jalan/berlayar • <b>Shift</b> lari • <b>Space</b> lompat<br>
+  <b>E</b> naik perahu / bicara • <b>Q/E</b> putar beam • <b>F</b> nyalakan<br>
+  <b>M</b> peta • <b>Esc</b> jeda • seret mouse = kamera • roda = zoom</div>
+</div>
+
+<div id="prompt" class="panel"></div>
+<div id="toast" class="panel"></div>
+<div id="dialog" class="panel"><div class="who" id="dialogwho">PENJAGA TUA</div><div class="line" id="dialogline"></div></div>
+
+<div id="bearing" class="panel">
+  <div class="big" id="bearingtext">Arahkan beam ke penanda emas</div>
+  <div class="bar2"><div id="bearingzone"></div><div id="bearingneedle"></div></div>
+  <div class="bar2" style="height:9px"><div id="holdfill"></div></div>
+  <div style="font-size:13.5px;color:#ffe3b3">Q / E putar beam — tahan <b>F</b> di zona hijau untuk menyalakan (1 minyak)</div>
+</div>
+
+<div id="bigmap"><div class="sheet panel">
+  <h2>PETA RUTE — 9 MERCUSUAR</h2>
+  <canvas id="bigmapcv" width="780" height="500"></canvas>
+  <div class="legend">🟡 mercusuar menyala &nbsp; ⚪ belum menyala &nbsp; - - - rute pelayaran &nbsp; ▲ kamu &nbsp; ⛵ perahu &nbsp;•&nbsp; tekan <b>M</b> untuk menutup</div>
+</div></div>
+
+<div id="menu" class="overlay"><div class="card panel">
+  <h1>PENJAGA<br>MERCUSUAR</h1>
+  <p>Senja keemasan di rantai 9 pulau. Badai besar mendekat dari barat daya dan rute pelayaran akan tertutup.
+     Berlayarlah antar pulau, panjat tiap menara, arahkan <b>beam</b> ke penanda emas, dan nyalakan
+     <b>9 mercusuar</b> sebelum badai tiba.</p>
+  <div>
+    <span class="diff" data-diff="santai">🌅 Santai • 18 mnt</span>
+    <span class="diff sel" data-diff="normal">⛵ Normal • 12 mnt</span>
+    <span class="diff" data-diff="badai">⛈ Badai • 8 mnt</span>
+  </div>
+  <div><button class="btn" id="startbtn">▶ MULAI BERLAYAR</button>
+       <button class="btn ghost hidden" id="continuebtn">Lanjutkan</button></div>
+  <p class="keys"><b>WASD</b> jalan &amp; berlayar • <b>E</b> naik/turun perahu, bicara • <b>Q/E</b> putar beam • <b>tahan F</b> nyalakan<br>
+  <b>M</b> peta besar • <b>Shift</b> lari • <b>Space</b> lompat • seret mouse untuk kamera</p>
+</div></div>
+
+<div id="pause" class="overlay hidden"><div class="card panel">
+  <h2>JEDA</h2><p id="pausestats"></p>
+  <button class="btn" id="resumebtn">Lanjut</button>
+  <button class="btn ghost" id="restartbtn">Ulang dari Awal</button>
+</div></div>
+
+<div id="end" class="overlay hidden"><div class="card panel">
+  <h2 id="endtitle">SEMUA MERCUSUAR MENYALA!</h2>
+  <p id="endtext"></p>
+  <button class="btn" id="againbtn">Main Lagi</button>
+</div></div>
+
+<div id="upgrade" class="overlay hidden"><div class="card panel">
+  <h2>⚓ BENGKEL DERMAGA</h2>
+  <p id="upgradetext"></p>
+  <div id="upgradebtns"></div>
+  <button class="btn ghost" id="upgradeclose">Tutup (Esc)</button>
+</div></div>
+
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
