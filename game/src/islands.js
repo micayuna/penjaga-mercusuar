@@ -70,11 +70,11 @@ export function nearestIsland(x, z) {
 const M = (color, rough = 0.9, extra = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.02, ...extra });
 export const MAT = {
-  wood: M(0x77502f, 0.95), woodDark: M(0x4e3319, 0.95), plank: M(0x96683f, 0.95),
-  roof: M(0xb85c38, 0.9), roofBlue: M(0x3d5a76, 0.9), stone: M(0x7d7a72, 1),
-  cream: M(0xc7ab7e, 0.95), white: M(0xcfc0a2, 0.85), red: M(0xa83228, 0.8),
-  trunk: M(0x5a3d24, 1), leaf: M(0x256b2e, 1, { flatShading: true }), leafLight: M(0x3d8a3a, 1),
-  pine: M(0x265c3e, 1, { flatShading: true }), rock: M(0x6e6c66, 1, { flatShading: true }),
+  wood: M(0x8a5a33, 0.95), woodDark: M(0x54381d, 0.95), plank: M(0xa9743f, 0.95),
+  roof: M(0xc65a32, 0.9), roofBlue: M(0x1f7a7d, 0.9), roofRed: M(0xa83a2e, 0.9), stone: M(0x8a8578, 1),
+  cream: M(0xd9bd88, 0.95), white: M(0xe7d9bc, 0.85), red: M(0xc0392b, 0.8),
+  trunk: M(0x65452a, 1), leaf: M(0x2e7d32, 1, { flatShading: true }), leafLight: M(0x35853c, 1, { flatShading: true }),
+  pine: M(0x1e6b45, 1, { flatShading: true }), rock: M(0x7d7668, 1, { flatShading: true }),
   windowGlow: M(0xffc46b, 0.4, { emissive: 0xff9a2e, emissiveIntensity: 1.6 }),
   lampGlow: M(0xffe2a0, 0.3, { emissive: 0xffb52e, emissiveIntensity: 2.4 }),
 };
@@ -87,7 +87,7 @@ export function glowSprite(color = 0xffc46b, scale = 3) {
   g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({
     map: new THREE.CanvasTexture(c), color, transparent: true,
-    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 }));
+    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.4 }));
   sp.scale.set(scale, scale, 1);
   return sp;
 }
@@ -108,8 +108,13 @@ function signTexture(text, sub) {
   g.fillStyle = '#6b4a2e'; g.fillRect(0, 0, 512, 160);
   g.strokeStyle = '#ffd98f'; g.lineWidth = 6; g.strokeRect(10, 10, 492, 140);
   g.fillStyle = '#ffe9bd'; g.textAlign = 'center';
-  g.font = 'bold 52px Georgia'; g.fillText(text.toUpperCase(), 256, 78);
-  g.font = '30px Georgia'; g.fillStyle = '#ffd98f'; g.fillText(sub, 256, 126);
+  let size = 54;
+  g.font = `bold ${size}px Georgia`;
+  while (g.measureText(text.toUpperCase()).width > 468 && size > 30) {
+    size -= 4; g.font = `bold ${size}px Georgia`;
+  }
+  g.fillText(text.toUpperCase(), 256, 78);
+  g.font = '29px Georgia'; g.fillStyle = '#ffd98f'; g.fillText(sub, 256, 126);
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
   return t;
 }
@@ -121,9 +126,10 @@ function buildTerrain(isl) {
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const sand = new THREE.Color(0xc9ad72), grass = new THREE.Color(0x2e7d32),
-        grassDry = new THREE.Color(0x5da24a), rock = new THREE.Color(0x97928a),
-        path = new THREE.Color(0x4c3818), under = new THREE.Color(0x7d6a46), tmp = new THREE.Color();
+  const sand = new THREE.Color(0xdbb877), grass = new THREE.Color(0x247a2e),
+        grassDry = new THREE.Color(0x4ea63e), grassDeep = new THREE.Color(0x175c26),
+        rock = new THREE.Color(0x8d8474),
+        path = new THREE.Color(0x8a6535), under = new THREE.Color(0x7d6a44), tmp = new THREE.Color();
   const ax = isl.dock.x, az = isl.dock.z, bx = isl.light.x, bz = isl.light.z;
   const abx = bx - ax, abz = bz - az, abLen2 = abx * abx + abz * abz;
   for (let i = 0; i < pos.count; i++) {
@@ -133,15 +139,16 @@ function buildTerrain(isl) {
     const slope = Math.abs(terrainHeight(x + 1.6, z) - y) + Math.abs(terrainHeight(x, z + 1.6) - y);
     const t = clamp((y - 0.45) / 1.35, 0, 1);
     tmp.copy(sand).lerp(grass, t);
-    if (y > isl.h * 0.55) tmp.lerp(grassDry, 0.45);
+    if (t > 0.5) tmp.lerp(Math.sin(x * 0.23 + isl.seed) * Math.cos(z * 0.19) > 0 ? grassDry : grassDeep, 0.38);
+    if (y > isl.h * 0.55) tmp.lerp(grassDry, 0.4);
     if (slope > 0.85 || y > isl.h * 0.88) tmp.lerp(rock, clamp((slope - 0.6), 0, 0.85));
     if (y < 0.15) tmp.lerp(under, clamp((0.15 - y) / 2, 0, 0.8));
     const tt = clamp(((x - ax) * abx + (z - az) * abz) / abLen2, 0, 1);
     const pd = Math.hypot(x - (ax + abx * tt), z - (az + abz * tt));
-    if (pd < 2.3 && y > 0.2) tmp.lerp(path, 0.85 * (1 - pd / 2.3));
+    if (pd < 2.3 && y > 0.2) tmp.lerp(path, 0.9 * (1 - pd / 2.3));
     const dv = Math.hypot(x - isl.village.x, z - isl.village.z);
-    if (dv < 10 && y > 0.3) tmp.lerp(path, 0.35 * (1 - dv / 10));
-    const vary = 0.94 + 0.1 * Math.abs(Math.sin(x * 12.9898 + z * 78.233) % 1);
+    if (dv < 10 && y > 0.3) tmp.lerp(path, 0.4 * (1 - dv / 10));
+    const vary = 0.92 + 0.14 * Math.abs(Math.sin(x * 12.9898 + z * 78.233) % 1);
     colors[i * 3] = tmp.r * vary; colors[i * 3 + 1] = tmp.g * vary; colors[i * 3 + 2] = tmp.b * vary;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -157,20 +164,57 @@ function buildHouse(rng, wallColor) {
   const g = new THREE.Group();
   const w = 4.6 + rng() * 1.6, d = 4 + rng() * 1.4, h = 2.7 + rng() * 0.7;
   g.add(box(w, h, d, M(wallColor, 0.95), 0, h / 2, 0));
+  g.add(box(w + 0.25, 0.35, d + 0.25, MAT.stone, 0, 0.17, 0)); // fondasi batu
   const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w, d) * 0.62, 1.9, 4),
-    rng() > 0.5 ? MAT.roof : MAT.roofBlue);
+    [MAT.roof, MAT.roofBlue, MAT.roofRed][Math.floor(rng() * 3)]);
   roof.position.y = h + 0.95; roof.rotation.y = Math.PI / 4;
   roof.scale.set(w / Math.hypot(w, d) * 1.35, 1, d / Math.hypot(w, d) * 1.35);
   roof.castShadow = true; g.add(roof);
   g.add(box(0.95, 1.9, 0.12, MAT.woodDark, 0, 0.95, d / 2 + 0.04));
+  const awn = box(1.7, 0.09, 0.85, MAT.roofBlue, 0, 2.12, d / 2 + 0.42); awn.rotation.x = 0.32; g.add(awn);
+  g.add(box(1.3, 0.16, 0.7, MAT.stone, 0, 0.08, d / 2 + 0.35)); // undakan pintu
   for (const sx of [-1, 1]) {
     const win = box(0.85, 0.85, 0.1, MAT.windowGlow, sx * w * 0.3, 1.65, d / 2 + 0.04);
     win.castShadow = false; g.add(win);
     g.add(box(1.0, 0.12, 0.16, MAT.woodDark, sx * w * 0.3, 2.14, d / 2 + 0.05));
+    g.add(box(0.09, 0.85, 0.06, MAT.woodDark, sx * w * 0.3, 1.65, d / 2 + 0.1)); // kusen silang
+    const side = box(0.1, 0.8, 0.8, MAT.windowGlow, sx * (w / 2 + 0.03), 1.65, 0);
+    side.castShadow = false; g.add(side);
   }
   g.add(box(0.5, 1.1, 0.5, MAT.stone, w * 0.28, h + 1.2, -d * 0.2));
   const lamp = glowSprite(0xffc46b, 1.8); lamp.position.set(0.8, 2.1, d / 2 + 0.5); g.add(lamp);
   return g;
+}
+
+// kios pasar berawning garis warna-warni (material awning di-cache per warna)
+const awningMats = {};
+function awningMat(color) {
+  if (!awningMats[color]) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const hex = '#' + color.toString(16).padStart(6, '0');
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#eed9ae' : hex; g.fillRect(i * 16, 0, 16, 128); }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    awningMats[color] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
+  }
+  return awningMats[color];
+}
+function buildStall(awning) {
+  const s = new THREE.Group();
+  s.add(box(3.2, 1.0, 1.6, MAT.plank, 0, 0.5, 0));
+  s.add(box(3.3, 0.12, 1.7, MAT.woodDark, 0, 1.04, 0));
+  for (const [px, pz] of [[-1.5, -0.7], [1.5, -0.7], [-1.5, 0.7], [1.5, 0.7]])
+    s.add(cyl(0.06, 0.06, 2.5, MAT.woodDark, px, 1.25, pz, 6));
+  const top = box(3.9, 0.1, 2.4, awningMat(awning), 0, 2.55, 0); top.rotation.x = 0.18; s.add(top);
+  for (let i = 0; i < 4; i++)
+    s.add(box(0.58, 0.42, 0.58, M([0xe07b39, 0x7fb069, 0xd94f4f, 0xf2c14e][i], 0.8), -1.15 + i * 0.77, 1.32, 0.15));
+  for (let i = 0; i < 3; i++) { // buah/ikan bulat di meja
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 9, 7),
+      M([0xf28c28, 0xc94f3d, 0x8bc34a][i], 0.7));
+    ball.position.set(-0.8 + i * 0.8, 1.68, 0.15); ball.castShadow = true; s.add(ball);
+  }
+  const lamp = glowSprite(0xffc46b, 1.5); lamp.position.set(1.5, 2.2, 0.8); s.add(lamp);
+  return s;
 }
 
 // ---------- landmark unik per pulau ----------
@@ -181,13 +225,7 @@ function buildLandmark(isl, rng, animated, colliders) {
   g.position.set(lx, ly, lz);
   g.rotation.y = Math.atan2(isl.dockDir.x, isl.dockDir.z);
   const stall = (x, z, ry, awning) => {
-    const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = ry;
-    s.add(box(3.2, 1.0, 1.6, MAT.plank, 0, 0.5, 0));
-    for (const [px, pz] of [[-1.5, -0.7], [1.5, -0.7], [-1.5, 0.7], [1.5, 0.7]])
-      s.add(cyl(0.06, 0.06, 2.3, MAT.woodDark, px, 1.15, pz, 6));
-    const top = box(3.7, 0.12, 2.2, M(awning, 0.9), 0, 2.35, 0); top.rotation.x = 0.16; s.add(top);
-    for (let i = 0; i < 4; i++)
-      s.add(box(0.55, 0.4, 0.55, M([0xe07b39, 0x7fb069, 0xd94f4f, 0xf2c14e][i], 0.8), -1.1 + i * 0.75, 1.2, 0.2));
+    const s = buildStall(awning); s.position.set(x, 0, z); s.rotation.y = ry;
     return s;
   };
   switch (isl.landmark) {
@@ -316,17 +354,22 @@ function buildDock(isl, index) {
     const gl = glowSprite(0xffc46b, 2.1); gl.position.copy(bulb.position); g.add(gl);
   }
   g.add(box(1.1, 1.1, 1.1, MAT.wood, -1.6, DECK_Y + 0.55, -4.5, 0.4));
+  g.add(box(0.85, 0.85, 0.85, MAT.plank, -1.55, DECK_Y + 1.5, -4.4, -0.2));
   g.add(cyl(0.42, 0.42, 1.05, MAT.woodDark, -1.7, DECK_Y + 0.52, 5.5, 10));
+  g.add(cyl(0.42, 0.42, 1.05, MAT.wood, -1.75, DECK_Y + 0.52, 4.4, 10));
   g.add(box(0.9, 0.9, 0.9, MAT.plank, -1.7, DECK_Y + 0.45, 6.9, -0.3)); // peti sisi jauh dermaga
   g.add(cyl(0.4, 0.4, 1.0, MAT.woodDark, -1.85, DECK_Y + 0.5, 7.4, 10)); // barrel
+  g.add(box(0.8, 0.8, 0.8, MAT.wood, 1.75, DECK_Y + 0.4, -6.8, 0.5));
+  g.add(cyl(0.38, 0.38, 0.95, MAT.red, 1.8, DECK_Y + 0.48, 7.6, 10));
   for (const bx of [-2.05, 2.05]) // tiang tambat ujung dermaga
     g.add(cyl(0.14, 0.18, 0.75, MAT.woodDark, bx, DECK_Y + 0.37, 8.1, 8));
-  // papan nama pulau menghadap laut
-  const sign = new THREE.Group(); sign.position.set(-3.4, 0, 6.5); sign.rotation.y = 0.5;
-  sign.add(cyl(0.09, 0.11, 3.4, MAT.woodDark, -1.6, 1.7, 0, 6), cyl(0.09, 0.11, 3.4, MAT.woodDark, 1.6, 1.7, 0, 6));
-  const board = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.45, 0.14),
+  // papan nama pulau kecil di pangkal dermaga sisi barat-laut (latar, bukan foreground)
+  const sign = new THREE.Group(); sign.position.set(-4.6, 0, -6.5); sign.rotation.y = 0.5;
+  sign.add(cyl(0.11, 0.13, 3.4, MAT.woodDark, -1.55, 1.7, 0, 6), cyl(0.11, 0.13, 3.4, MAT.woodDark, 1.55, 1.7, 0, 6));
+  const board = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.15, 0.14),
     new THREE.MeshStandardMaterial({ map: signTexture(isl.name, `Mercusuar ${index + 1} dari 9`), roughness: 0.9 }));
-  board.position.y = 3.1; board.castShadow = true; sign.add(board);
+  board.position.y = 2.95; board.castShadow = true; sign.add(board);
+  const signGlow = glowSprite(0xffc46b, 2.0); signGlow.position.set(0, 3.8, 0.6); sign.add(signGlow);
   g.add(sign);
   return g;
 }
@@ -360,8 +403,9 @@ function makePickup(type) {
 // ---------- bangun seluruh dunia pulau ----------
 export function buildIslands(scene) {
   const pickups = [], colliders = [], seaRocks = [];
-  const animated = { windmill: null, bell: null, flames: [], buoys: [] };
+  const animated = { windmill: null, bell: null, flames: [], buoys: [], routeMats: [] };
   const treeSpots = [], pineSpots = [], palmSpots = [], rockSpots = [], flowerSpots = [];
+  const crateSpots = [], barrelSpots = [], bushSpots = [], flagSpots = [], fenceSpots = [];
 
   const islandGroups = [];
   ISLANDS.forEach((isl, index) => {
@@ -371,15 +415,19 @@ export function buildIslands(scene) {
     islandGroups.push({ group: grp, x: isl.x, z: isl.z });
     scene.add(buildTerrain(isl));
     const foam = new THREE.Mesh(new THREE.TorusGeometry(isl.r * 1.03, 0.55, 6, 48),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false }));
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false }));
     foam.rotation.x = Math.PI / 2; foam.position.set(isl.x, 0.09, isl.z); foam.scale.z = 0.4;
     scene.add(foam);
+    const foam2 = new THREE.Mesh(new THREE.TorusGeometry(isl.r * 1.1, 0.4, 6, 48),
+      new THREE.MeshBasicMaterial({ color: 0xdff4ff, transparent: true, opacity: 0.28, depthWrite: false }));
+    foam2.rotation.x = Math.PI / 2; foam2.position.set(isl.x, 0.07, isl.z); foam2.scale.z = 0.4;
+    scene.add(foam2);
     grp.add(buildDock(isl, index));
     grp.add(buildLandmark(isl, rng, animated, colliders));
 
     // desa: rumah di sisi jalan setapak dermaga -> mercusuar
-    const wallColors = [0xc7ab7e, 0xb69668, 0x9cab8c, 0xbc9a72, 0xa79db2];
-    const nHouses = 4 + Math.floor(rng() * 3);
+    const wallColors = [0xdfc493, 0xe8b98a, 0x9fc98e, 0xe8d3a8, 0xaec6dc, 0xe8a898];
+    const nHouses = (index === 0 ? 6 : 4) + Math.floor(rng() * 3);
     for (let i = 0; i < nHouses; i++) {
       const t = 0.3 + (i / nHouses) * 0.45 + rng() * 0.05;
       const px = lerp(isl.dock.x, isl.light.x, t), pz = lerp(isl.dock.z, isl.light.z, t);
@@ -404,6 +452,74 @@ export function buildIslands(scene) {
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), MAT.lampGlow);
       bulb.position.set(px, py + 2.8, pz); grp.add(bulb);
       const gl = glowSprite(0xffc46b, 1.5); gl.position.copy(bulb.position); grp.add(gl);
+    }
+    // pasar dermaga: kios berawning di sisi setapak + peti/tong/semak (padat, terutama pulau 1)
+    const awnColors = [0xc94f3d, 0x1f7a7d, 0xe09f3e, 0x3a7ca5, 0xd94f7a];
+    const perp = { x: -isl.nextDir.z, z: isl.nextDir.x }; // sisi tenggara setapak
+    const stallDefs = index === 0
+      ? [[0.14, 7.6], [0.3, 8.2], [0.46, 7.6], [0.22, -8.4], [0.55, -8.2]]
+      : [[0.24, 7.6], [0.42, -8.2], [0.58, 7.8]];
+    stallDefs.forEach(([t, side], si) => {
+      const px = lerp(isl.dock.x, isl.light.x, t) + perp.x * side;
+      const pz = lerp(isl.dock.z, isl.light.z, t) + perp.z * side;
+      const py = terrainHeight(px, pz);
+      if (py < 0.5) return;
+      const stall = buildStall(awnColors[(index + si) % awnColors.length]);
+      stall.position.set(px, py - 0.1, pz);
+      stall.rotation.y = Math.atan2(-perp.x * Math.sign(side), -perp.z * Math.sign(side));
+      grp.add(stall);
+      colliders.push({ x: px, z: pz, r: 2.2 });
+      crateSpots.push({ x: px + perp.x * 2.6, y: terrainHeight(px + perp.x * 2.6, pz + perp.z * 2.6), z: pz + perp.z * 2.6, s: 0.9, rot: rng() * 3 });
+      barrelSpots.push({ x: px - perp.x * 2.4, y: terrainHeight(px - perp.x * 2.4, pz - perp.z * 2.4), z: pz - perp.z * 2.4, rot: rng() * 3 });
+      bushSpots.push({ x: px + perp.x * 3.4, y: terrainHeight(px + perp.x * 3.4, pz + perp.z * 3.4), z: pz + perp.z * 3.4, s: 1.0, rot: rng() * 3 });
+      bushSpots.push({ x: px - perp.x * 3.2, y: terrainHeight(px - perp.x * 3.2, pz - perp.z * 3.2), z: pz - perp.z * 3.2, s: 0.85, rot: rng() * 3 });
+    });
+    // bunting warna-warni antar tiang lampu setapak + peti/semak/pagar desa
+    const lampPts = [];
+    for (let i = 1; i <= 4; i++) {
+      const t = i / 5;
+      const px = lerp(isl.dock.x, isl.light.x, t) - isl.nextDir.z * 3.1;
+      const pz = lerp(isl.dock.z, isl.light.z, t) + isl.nextDir.x * 3.1;
+      lampPts.push({ x: px, y: terrainHeight(px, pz) + 2.75, z: pz });
+    }
+    for (let i = 0; i < lampPts.length - 1; i++) {
+      const a = lampPts[i], b = lampPts[i + 1];
+      for (let j = 1; j < 9; j++) {
+        const t = j / 9;
+        flagSpots.push({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) - Math.sin(t * Math.PI) * 0.85,
+          z: lerp(a.z, b.z, t), rot: Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2,
+          c: [0xc94f3d, 0xf2c14e, 0x1f7a7d, 0x3a7ca5, 0xd94f7a][(i * 9 + j) % 5] });
+      }
+    }
+    for (let i = 0; i < (index === 0 ? 16 : 9); i++) {
+      const a = rng() * 6.3, d = 4 + rng() * 11;
+      const x = isl.village.x + Math.cos(a) * d, z = isl.village.z + Math.sin(a) * d;
+      const y = terrainHeight(x, z);
+      if (y < 0.7) continue;
+      if (i % 3 === 0) crateSpots.push({ x, y, z, s: 0.75 + rng() * 0.5, rot: rng() * 3 });
+      else if (i % 3 === 1) barrelSpots.push({ x, y, z, rot: rng() * 3 });
+      else bushSpots.push({ x, y, z, s: 0.7 + rng() * 0.8, rot: rng() * 3 });
+    }
+    for (let i = 0; i <= 7; i++) { // pagar kayu sisi barat-laut setapak
+      const t = 0.1 + i * 0.1;
+      const px = lerp(isl.dock.x, isl.light.x, t) - perp.x * 3.4;
+      const pz = lerp(isl.dock.z, isl.light.z, t) - perp.z * 3.4;
+      fenceSpots.push({ x: px, y: terrainHeight(px, pz), z: pz });
+    }
+    if (index === 0) { // gerbang nama TANJUNG EMAS di atas setapak pasar
+      const gx = lerp(isl.dock.x, isl.light.x, 0.2), gz = lerp(isl.dock.z, isl.light.z, 0.2);
+      const gy = terrainHeight(gx, gz);
+      const arch = new THREE.Group(); arch.position.set(gx, gy, gz);
+      arch.rotation.y = Math.atan2(-isl.nextDir.x, -isl.nextDir.z); // papan menghadap dermaga/laut
+      for (const sx of [-1, 1]) {
+        arch.add(cyl(0.16, 0.2, 7.2, MAT.woodDark, sx * 3.6, 2.8, 0, 8));
+        const gl = glowSprite(0xffc46b, 2.2); gl.position.set(sx * 3.6, 5.9, 0.4); arch.add(gl);
+        colliders.push({ x: gx + perp.x * sx * 3.6, z: gz + perp.z * sx * 3.6, r: 0.5 });
+      }
+      const board = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.9, 0.18),
+        new THREE.MeshStandardMaterial({ map: signTexture('Tanjung Emas', 'Pasar dermaga • 1 dari 9'), roughness: 0.9 }));
+      board.position.y = 5.1; board.castShadow = true; arch.add(board);
+      grp.add(arch);
     }
     // pohon, pinus, palem, batu, bunga (instancing di bawah)
     for (let i = 0; i < 130; i++) {
@@ -431,8 +547,8 @@ export function buildIslands(scene) {
         z - (isl.dock.z + isl.dockDir.z * 9.5));
       if (y < 0.4 && s > 1.5 && dockEndDist > 19) seaRocks.push({ x, z, r: s * 1.15 });
     }
-    for (let i = 0; i < 40; i++) {
-      const a = rng() * Math.PI * 2, d = 4 + rng() * 9;
+    for (let i = 0; i < 70; i++) {
+      const a = rng() * Math.PI * 2, d = 3 + rng() * 13;
       const x = isl.village.x + Math.cos(a) * d, z = isl.village.z + Math.sin(a) * d;
       const y = terrainHeight(x, z);
       if (y > 0.8) flowerSpots.push({ x, y, z, c: [0xe86a92, 0xf2c14e, 0xffffff, 0xc77fb8][i % 4] });
@@ -479,27 +595,43 @@ export function buildIslands(scene) {
     const m = new THREE.InstancedMesh(geo, mat, Math.max(spots.length, 1));
     spots.forEach((s, i) => { place(s); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); });
     m.count = spots.length; m.castShadow = true; m.receiveShadow = true;
+    m.instanceMatrix.needsUpdate = true;
+    m.frustumCulled = false; // instance menyebar se-peta; bounding sphere geometri saja tidak cukup
     scene.add(m); return m;
   };
+  // WAJIB material terpisah untuk InstancedMesh ber-instanceColor (setColorAt):
+  // berbagi material dengan InstancedMesh tanpa instanceColor membuat program
+  // shader menuntut atribut instanceColor yang null -> crash renderBufferDirect.
+  const leafColored = MAT.leaf.clone();
   inst(new THREE.CylinderGeometry(0.16, 0.3, 2.6, 7), MAT.trunk, treeSpots, (s) => {
     dummy.position.set(s.x, s.y + 1.3 * s.s, s.z); dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(s.s);
   });
-  const canopy = inst(new THREE.ConeGeometry(1.7, 3.4, 9), MAT.leaf, treeSpots, (s) => {
-    dummy.position.set(s.x, s.y + 3.7 * s.s, s.z); dummy.rotation.set(0, s.rot, 0);
-    dummy.scale.setScalar(s.s);
+  // tajuk bulat berlapis (bukan kerucut): bola pipih besar + bola kecil offset + pucuk
+  const canopy = inst(new THREE.IcosahedronGeometry(1.95, 1), leafColored, treeSpots, (s) => {
+    dummy.position.set(s.x, s.y + 3.8 * s.s, s.z); dummy.rotation.set(0, s.rot, 0);
+    dummy.scale.set(s.s, s.s * 0.82, s.s);
   });
-  inst(new THREE.ConeGeometry(1.12, 2.5, 9), MAT.leafLight, treeSpots, (s) => {
-    dummy.position.set(s.x, s.y + 5.15 * s.s, s.z);
-    dummy.rotation.set(0, s.rot * 2, 0); dummy.scale.setScalar(s.s);
+  inst(new THREE.IcosahedronGeometry(1.35, 1), MAT.leafLight, treeSpots, (s) => {
+    dummy.position.set(s.x + Math.cos(s.rot) * 0.95 * s.s, s.y + 4.7 * s.s,
+      s.z + Math.sin(s.rot) * 0.95 * s.s);
+    dummy.rotation.set(0, s.rot * 2, 0); dummy.scale.set(s.s, s.s * 0.85, s.s);
+  });
+  inst(new THREE.IcosahedronGeometry(0.95, 1), MAT.leaf, treeSpots, (s) => {
+    dummy.position.set(s.x - Math.cos(s.rot) * 0.8 * s.s, s.y + 5.3 * s.s,
+      s.z - Math.sin(s.rot) * 0.8 * s.s);
+    dummy.rotation.set(0, s.rot * 3, 0); dummy.scale.setScalar(s.s);
   });
   treeSpots.forEach((s, i) => canopy.setColorAt(i,
-    new THREE.Color().setHSL(0.29 + (i % 7) * 0.012, 0.5, 0.2 + (i % 5) * 0.03)));
+    new THREE.Color().setHSL(0.3 + (i % 7) * 0.014, 0.62, 0.27 + (i % 5) * 0.035)));
   if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true;
   inst(new THREE.CylinderGeometry(0.14, 0.26, 2.2, 7), MAT.trunk, pineSpots, (s) => {
     dummy.position.set(s.x, s.y + 1.1 * s.s, s.z); dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(s.s);
   });
-  inst(new THREE.ConeGeometry(1.7, 4.6, 9), MAT.pine, pineSpots, (s) => {
-    dummy.position.set(s.x, s.y + 4.1 * s.s, s.z); dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(s.s);
+  inst(new THREE.ConeGeometry(1.75, 3.6, 9), MAT.pine, pineSpots, (s) => {
+    dummy.position.set(s.x, s.y + 3.6 * s.s, s.z); dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(s.s);
+  });
+  inst(new THREE.ConeGeometry(1.15, 2.8, 9), MAT.leafLight, pineSpots, (s) => {
+    dummy.position.set(s.x, s.y + 5.6 * s.s, s.z); dummy.rotation.set(0, s.rot * 2, 0); dummy.scale.setScalar(s.s);
   });
   inst(new THREE.CylinderGeometry(0.13, 0.24, 4.6, 7), M(0x9a7a52, 1), palmSpots, (s) => {
     dummy.position.set(s.x, s.y + 2.3 * s.s, s.z); dummy.rotation.set(0.13, s.rot, 0.08); dummy.scale.setScalar(s.s);
@@ -543,11 +675,79 @@ export function buildIslands(scene) {
     dummy.position.set(s.x, s.y + s.s * 0.25, s.z);
     dummy.rotation.set(s.rot, s.rot * 2, 0); dummy.scale.set(s.s, s.s * 0.75, s.s);
   });
-  const flowers = inst(new THREE.SphereGeometry(0.16, 6, 5), M(0xffffff, 0.8), flowerSpots, (s) => {
-    dummy.position.set(s.x, s.y + 0.32, s.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1);
+  const flowers = inst(new THREE.SphereGeometry(0.2, 6, 5), M(0xffffff, 0.8), flowerSpots, (s) => {
+    dummy.position.set(s.x, s.y + 0.34, s.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1);
   });
   flowerSpots.forEach((s, i) => flowers.setColorAt(i, new THREE.Color(s.c)));
   if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
+  // peti, tong, semak, bendera bunting, pagar — semua instanced (1 draw call per jenis)
+  inst(new THREE.BoxGeometry(1, 1, 1), MAT.wood, crateSpots, (s) => {
+    dummy.position.set(s.x, s.y + s.s * 0.5, s.z); dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(s.s);
+  });
+  inst(new THREE.CylinderGeometry(0.42, 0.42, 1.05, 10), MAT.woodDark, barrelSpots, (s) => {
+    dummy.position.set(s.x, s.y + 0.52, s.z); dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(1);
+  });
+  const bushes = inst(new THREE.IcosahedronGeometry(0.85, 1), leafColored, bushSpots, (s) => {
+    dummy.position.set(s.x, s.y + 0.55 * s.s, s.z); dummy.rotation.set(0, s.rot, 0);
+    dummy.scale.set(s.s, s.s * 0.72, s.s);
+  });
+  bushSpots.forEach((s, i) => bushes.setColorAt(i,
+    new THREE.Color().setHSL(0.31 + (i % 5) * 0.02, 0.6, 0.3 + (i % 4) * 0.04)));
+  if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
+  const flagGeo = new THREE.BufferGeometry();
+  flagGeo.setAttribute('position', new THREE.Float32BufferAttribute(
+    [-0.42, 0, 0, 0.42, 0, 0, 0, -0.72, 0], 3));
+  flagGeo.computeVertexNormals();
+  const flags = inst(flagGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
+    flagSpots, (s) => {
+      dummy.position.set(s.x, s.y, s.z); dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(1);
+    });
+  flags.castShadow = false;
+  flagSpots.forEach((s, i) => flags.setColorAt(i, new THREE.Color(s.c)));
+  if (flags.instanceColor) flags.instanceColor.needsUpdate = true;
+  inst(new THREE.CylinderGeometry(0.07, 0.09, 1.05, 6), MAT.woodDark, fenceSpots, (s) => {
+    dummy.position.set(s.x, s.y + 0.52, s.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1);
+  });
+
+  // PITA RUTE MENYALA permanen di permukaan laut: dermaga -> lepas pantai tenggara -> dermaga berikut.
+  // Chevron amber + alas pita tembus cahaya, instanced; tanpa kolisi, terlihat saat berlayar & di cover.
+  const routePts = [];
+  ISLANDS.forEach((isl, i) => {
+    routePts.push({ x: isl.dock.x + isl.dockDir.x * 9.5, z: isl.dock.z + isl.dockDir.z * 9.5 });
+    if (i < 8) routePts.push({ x: isl.x - isl.nextDir.z * (isl.r + 24),
+      z: isl.z + isl.nextDir.x * (isl.r + 24) });
+  });
+  const chevSpots = [];
+  for (let i = 0; i < routePts.length - 1; i++) {
+    const a = routePts[i], b = routePts[i + 1];
+    const len = Math.hypot(b.x - a.x, b.z - a.z), n = Math.floor(len / 7.5);
+    for (let j = 1; j < n; j++) { // lewati chevron pertama: tak jadi blob raksasa di foreground dermaga
+      const t = (j + 0.5) / n;
+      chevSpots.push({ x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t),
+        rot: Math.atan2(b.x - a.x, b.z - a.z) });
+    }
+  }
+  const ribbonMat = new THREE.MeshBasicMaterial({ color: 0xe06f00, transparent: true,
+    opacity: 0.5, depthWrite: false }); // blending normal: amber jenuh, bukan pucat aditif
+  const ribbon = inst(new THREE.BoxGeometry(5.6, 0.1, 7.6), ribbonMat, chevSpots, (s) => {
+    dummy.position.set(s.x, 0.16, s.z); dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(1);
+  });
+  ribbon.castShadow = false; ribbon.receiveShadow = false;
+  const underGeo = new THREE.ConeGeometry(2.35, 5.0, 4);
+  underGeo.rotateX(Math.PI / 2); underGeo.scale(1, 0.16, 1);
+  const underlay = inst(underGeo, new THREE.MeshBasicMaterial({ color: 0x6e3400,
+    transparent: true, opacity: 0.85, depthWrite: false }), chevSpots, (s) => {
+    dummy.position.set(s.x, 0.2, s.z); dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(1);
+  });
+  underlay.castShadow = false; underlay.receiveShadow = false;
+  const chevGeo = new THREE.ConeGeometry(2.0, 4.4, 4);
+  chevGeo.rotateX(Math.PI / 2); chevGeo.scale(1, 0.16, 1); // segitiga pipih menunjuk arah rute (+Z)
+  const chevMat = new THREE.MeshBasicMaterial({ color: 0xff8a00, transparent: true, opacity: 1 });
+  const chevrons = inst(chevGeo, chevMat, chevSpots, (s) => {
+    dummy.position.set(s.x, 0.3, s.z); dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(1);
+  });
+  chevrons.castShadow = false; chevrons.receiveShadow = false;
+  animated.routeMats = [ribbonMat, chevMat];
 
   return { pickups, colliders, seaRocks, animated, islandGroups };
 }

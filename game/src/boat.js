@@ -35,16 +35,20 @@ function hullGeometry() {
 function sailTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#f7ecd2'; g.fillRect(0, 0, 256, 256);
-  g.fillStyle = '#c94f3d'; g.fillRect(0, 196, 256, 34);
-  g.fillStyle = '#e09f3e'; g.fillRect(0, 168, 256, 16);
+  g.fillStyle = '#f6e6c0'; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#c0392b'; g.fillRect(0, 192, 256, 40);
+  g.fillStyle = '#f2a81e'; g.fillRect(0, 164, 256, 20);
+  g.fillStyle = '#1f7a7d'; g.fillRect(0, 148, 256, 10);
   g.strokeStyle = 'rgba(150,120,80,.45)'; g.lineWidth = 2;
   for (let y = 32; y < 256; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
-  // gambar mercusuar kecil di layar
-  g.fillStyle = '#b23a30'; g.fillRect(112, 58, 32, 26); g.fillRect(112, 110, 32, 26);
-  g.fillStyle = '#f7f2e6'; g.fillRect(112, 84, 32, 26);
-  g.fillStyle = '#3a3f4a'; g.beginPath(); g.moveTo(104, 58); g.lineTo(128, 34); g.lineTo(152, 58); g.fill();
-  g.fillStyle = '#ffb52e'; g.beginPath(); g.arc(128, 48, 7, 0, 7); g.fill();
+  // lambang mercusuar BESAR di layar (terbaca dari jauh)
+  g.fillStyle = '#c0392b'; g.fillRect(100, 62, 56, 30); g.fillRect(100, 122, 56, 30);
+  g.fillStyle = '#fff8ea'; g.fillRect(100, 92, 56, 30);
+  g.fillStyle = '#26303e'; g.beginPath(); g.moveTo(90, 62); g.lineTo(128, 30); g.lineTo(166, 62); g.fill();
+  g.fillStyle = '#ffb52e'; g.beginPath(); g.arc(128, 50, 11, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,165,40,.85)'; g.lineWidth = 7;
+  g.beginPath(); g.moveTo(139, 50); g.lineTo(205, 26); g.stroke();
+  g.beginPath(); g.moveTo(117, 50); g.lineTo(51, 26); g.stroke();
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
   return t;
 }
@@ -75,10 +79,12 @@ function triangleSail(w, h, mat) {
 
 export function buildBoat(scene) {
   const g = new THREE.Group();
-  const hull = new THREE.Mesh(hullGeometry(), M(0x7a4a2c, 0.8));
+  const hull = new THREE.Mesh(hullGeometry(), M(0x8a4f2a, 0.8));
   hull.castShadow = true; hull.receiveShadow = true; g.add(hull);
-  const stripe = new THREE.Mesh(hullGeometry(), M(0xc94f3d, 0.8));
+  const stripe = new THREE.Mesh(hullGeometry(), M(0xc0392b, 0.8));
   stripe.scale.set(1.015, 0.32, 1.005); stripe.position.y = 0.62; g.add(stripe);
+  const stripe2 = new THREE.Mesh(hullGeometry(), M(0x1f7a7d, 0.8));
+  stripe2.scale.set(1.018, 0.14, 1.006); stripe2.position.y = 0.86; g.add(stripe2);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.12, 6.4), MAT.plank);
   deck.position.set(0, 0.86, -0.2); deck.castShadow = true; deck.receiveShadow = true; g.add(deck);
   // pagar haluan + tiang bendera
@@ -121,9 +127,9 @@ export function buildBoat(scene) {
   mast.position.set(0, 5.1, 0.55); mast.castShadow = true; g.add(mast);
   const crow = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.5, 9), MAT.wood);
   crow.position.set(0, 7.6, 0.55); g.add(crow);
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.42, 6, 1),
-    M(0xc94f3d, 0.9, { side: THREE.DoubleSide }));
-  flag.position.set(0.6, 9.25, 0.55); g.add(flag);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.55, 6, 1),
+    M(0xc0392b, 0.9, { side: THREE.DoubleSide }));
+  flag.position.set(0.78, 9.25, 0.55); g.add(flag);
 
   const sailMat = new THREE.MeshStandardMaterial({ map: sailTexture(), side: THREE.DoubleSide, roughness: 0.9 });
   const boomGroup = new THREE.Group();
@@ -150,6 +156,18 @@ export function buildBoat(scene) {
   rope([0, 9.3, 0.55], [0, 1.6, -3.3]);
   rope([0, 8.6, 0.55], [1.25, 1.1, 0.2]);
   rope([0, 8.6, 0.55], [-1.25, 1.1, 0.2]);
+  // bunting warna-warni di tali tiang -> haluan & buritan
+  const buntColors = [0xc94f3d, 0xf2c14e, 0x1f7a7d, 0x3a7ca5];
+  for (const [ey, ez] of [[1.5, 3.55], [1.6, -3.3]]) {
+    for (let i = 1; i < 7; i++) {
+      const t = i / 7;
+      const tri = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 3),
+        M(buntColors[i % 4], 0.9, { side: THREE.DoubleSide }));
+      tri.position.set(0, 9.3 + (ey - 9.3) * t - 0.18, 0.55 + (ez - 0.55) * t);
+      tri.rotation.x = Math.PI; tri.scale.z = 0.25;
+      g.add(tri);
+    }
+  }
 
   scene.add(g);
 
@@ -197,7 +215,7 @@ export function updateBoatVisual(boat, state, dt, time) {
     if (w.age > 3.2) { w.mesh.material.opacity = 0; continue; }
     w.age += dt;
     const t = w.age / 3.2;
-    w.mesh.material.opacity = 0.42 * (1 - t) * clamp(Math.abs(state.speed) / 6, 0, 1);
+    w.mesh.material.opacity = 0.55 * (1 - t) * clamp(Math.abs(state.speed) / 6, 0, 1);
     const s = 0.7 + t * 2.4;
     w.mesh.scale.set(s, s, 1);
   }

@@ -21,7 +21,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.85; // senja terang tanpa blowout pasir/langit
+renderer.toneMappingExposure = 0.85; // turunkan blowout pasar/pasir, warna tetap jenuh soft
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(56, 1, 0.1, 5200);
 function resize() {
@@ -39,8 +39,21 @@ const lh = buildLighthouses(scene);
 const boat = buildBoat(scene);
 const keeper = buildKeeper();
 scene.add(keeper.group);
-const npc = buildKeeper({ jacket: 0x5a4632, pants: 0x3f3a33, hat: 0x6b4a2e, old: true });
+const npc = buildKeeper({ jacket: 0x6b4a2e, pants: 0x3f3a33, hat: 0x7a5230, vest: 0x8a5a33, old: true });
 scene.add(npc.group);
+// warga pasar Tanjung Emas (variasi warna) — dunia terasa hidup, terutama di cover
+const villagers = [
+  { opts: { jacket: 0x1f7a7d, pants: 0x5a4632, hat: 0xc94f3d, vest: 0xf2c14e, skin: 0xb87a52, beard: 0x2e2013 }, x: -21.8, z: 23.2, h: -0.8 },
+  { opts: { jacket: 0xa83a5e, pants: 0x3a4a6b, hat: 0xf2c14e, vest: 0x1f7a7d, skin: 0xe0aa7e, beard: 0x6b4a2e }, x: -20.2, z: 14.8, h: -1.15 },
+  { opts: { jacket: 0x3a7ca5, pants: 0x6b4a2e, hat: 0x2e7d32, vest: 0xc94f3d, skin: 0x9a6a44, beard: 0x1c140c }, x: -28.5, z: 25.0, h: -0.45 },
+].map((v) => {
+  const k = buildKeeper(v.opts);
+  k.lanternLight.intensity = 0; // glow saja, hemat point light
+  k.group.position.set(v.x, groundHeight(v.x, v.z), v.z);
+  k.group.rotation.y = v.h;
+  scene.add(k.group);
+  return k;
+});
 const hud = createHUD();
 
 const isl0 = ISLANDS[0];
@@ -402,7 +415,7 @@ function objectiveInfo() {
       objective = `🔦 Arahkan beam ${t.name} ke penanda emas, tahan F!`;
       questSub = `☑ Berlayar  ☐ Panjat  ☐ Beam ${G.litCount}/9 • minyak ${G.oil}`;
     } else if (G.mode === 'sail') {
-      objective = `⛵ Berlayar ke ${t.name} (${dist} m) — ikuti rute putus-putus`;
+      objective = `⛵ Berlayar ke ${t.name} (${dist} m) — ikuti pita rute menyala`;
       questSub = `Mercusuar ${G.litCount}/9 menyala • hindari karang dangkal`;
     } else if (near.index === ti && near.dist < t.r * 1.25) {
       objective = `🧗 Panjat tangga spiral mercusuar ${t.name}!`;
@@ -443,65 +456,82 @@ function stageShot(name) {
   $('menu').classList.add('hidden');
   G.mode = 'walk';
   G.stormLeft = DIFFICULTY.normal.stormSeconds * 0.87;
+  npc.group.visible = true;
+  const F = isl0.nextDir, R = { x: -F.z, z: F.x }; // F = arah rantai pulau (timur laut), R = tenggara
   if (name === 'cover') {
-    // COVER: penjaga BESAR di dermaga kiri, mercusuar besar kanan-tengah,
-    // beam amber menyapu diagonal kanan-atas, perahu layar di air timur,
-    // rantai pulau berikutnya ke horizon. Kamera rendah lepas pantai barat daya.
+    // COVER v4: penjaga BESAR kiri-depan di ujung dermaga (wajah 3/4, lentera diangkat),
+    // PERAHU LAYAR BESAR kanan di air tenggara di atas pita rute menyala yang melengkung
+    // dari dermaga menuju pulau berikutnya, mercusuar merah-putih besar tengah-belakang
+    // dengan beam amber diagonal kanan-atas, pasar dermaga + gerbang TANJUNG EMAS +
+    // warga di tengah, rantai pulau ke horizon. Kamera rendah barat daya, FOV 54.
     G.lit[0] = true; G.litCount = 1;
     G.oil = 2; G.shells = 7; G.pages = 1;
-    npc.group.visible = false;
-    const dd = isl0.dockDir, side = { x: dd.z, z: -dd.x }; // side+ = tenggara dermaga
+    const dd = isl0.dockDir, side = { x: dd.z, z: -dd.x };
     const at = (along, s) => ({ x: isl0.dock.x + dd.x * along + side.x * s,
                                 z: isl0.dock.z + dd.z * along + side.z * s });
-    const p = at(7.4, 0.9);
+    const p = at(8, 0.6);
     player.x = p.x; player.z = p.z; player.y = DECK_Y;
-    player.heading = 0.95; // profil 3/4 menghadap kanan (timur-tenggara) ke arah mercusuar
-    boatState.x = 105; boatState.z = -22; // berlayar di air timur, layar terbaca kanan-tengah
-    boatState.heading = 0.8; boatState.speed = 6; G.windAngle = 2.0; // layar broadside ke kamera
-    lh.towers[0].beamAngle = 1.95; // beam ke timur-timur laut = kanan frame
-    lh.towers[0].beamGroup.rotation.x = -0.10; // miring naik: diagonal kanan-atas
-    cam.fov = 42; cam.updateProjectionMatrix();
-    const c = at(14, 6);
-    const yaw = Math.atan2(isl0.light.x - c.x, isl0.light.z - c.z) + 0.24;
-    const pitch = 0.07;
-    shotCamera = {
-      pos: new THREE.Vector3(c.x, 2.4, c.z),
-      look: new THREE.Vector3(c.x + Math.sin(yaw) * Math.cos(pitch) * 60,
-        2.4 + Math.sin(pitch) * 60, c.z + Math.cos(yaw) * Math.cos(pitch) * 60),
+    player.heading = -0.3; // badan ke rute, wajah 3/4 ke kamera (kepala diputar di loop)
+    keeper.group.scale.setScalar(1.6); // subjek besar kiri-depan ±40% tinggi frame
+    boatState.x = 6; boatState.z = 40; // air selatan dekat rute, lebih dekat ke kamera
+    boatState.heading = 2.4; boatState.speed = 6; G.windAngle = 0.6; // layar broadside ke kamera
+    boat.group.scale.setScalar(1.68); // ±23-26% lebar, lambung di atas panel controls
+    npcPos.x = -27; npcPos.z = 20.5; // penjaga tua di pasar dermaga
+    npc.group.position.set(npcPos.x, groundHeight(npcPos.x, npcPos.z), npcPos.z);
+    lh.towers[0].beamAngle = 1.78; // beam ke timur = diagonal kanan-atas frame
+    lh.towers[0].beamGroup.rotation.x = -0.13;
+    cam.fov = 54; cam.updateProjectionMatrix();
+    shotCamera = { // lebih dekat ke penjaga; papan dermaga kini kecil di latar kiri
+      pos: new THREE.Vector3(player.x - F.x * 9.5 + R.x * 2.8, 4.0,
+        player.z - F.z * 9.5 + R.z * 2.8),
+      look: new THREE.Vector3(player.x + F.x * 38 + R.x * 7, 7.0,
+        player.z + F.z * 38 + R.z * 7),
     };
   } else if (name === 'beam') {
+    // BEAM+MAP: penjaga kiri-depan menatap mercusuar, beam amber diagonal kanan,
+    // peta besar di kanan (tidak menutup beam/penjaga).
     G.lit[0] = G.lit[1] = G.lit[2] = true; G.litCount = 3;
-    lh.towers[0].beamAngle = 1.18;
-    lh.towers[0].beamGroup.rotation.x = -0.10;
-    player.x = isl0.dock.x + isl0.dockDir.x * 1.5;
-    player.z = isl0.dock.z + isl0.dockDir.z * 1.5;
+    lh.towers[0].beamAngle = -2.55; // beam menyapu kiri-atas, bebas dari peta di kanan-bawah
+    lh.towers[0].beamGroup.rotation.x = -0.16;
+    const dd = isl0.dockDir, side = { x: dd.z, z: -dd.x };
+    player.x = isl0.dock.x + dd.x * 8 + side.x * 0.6;
+    player.z = isl0.dock.z + dd.z * 8 + side.z * 0.6;
     player.y = DECK_Y;
-    player.heading = Math.atan2(isl0.nextDir.x, isl0.nextDir.z) + 2.15;
+    player.heading = -0.3; // wajah 3/4 ke kamera, bukan membelakangi
+    keeper.group.scale.setScalar(1.45);
     moorBoat(isl0);
     G.oil = 2; G.shells = 7; G.pages = 1;
-    const fwd = isl0.nextDir, right = { x: -fwd.z, z: fwd.x };
-    shotCamera = {
-      pos: new THREE.Vector3(player.x - fwd.x * 6.2 + right.x * 2.1, DECK_Y + 2.6,
-        player.z - fwd.z * 6.2 + right.z * 2.1),
-      look: new THREE.Vector3(isl0.light.x - 4, 5.6, isl0.light.z + 3),
+    cam.fov = 54; cam.updateProjectionMatrix();
+    shotCamera = { // mercusuar kiri-tengah, beam di langit kiri, peta kanan-bawah
+      pos: new THREE.Vector3(player.x - F.x * 9 + R.x * 2.6, 3.0,
+        player.z - F.z * 9 + R.z * 2.6),
+      look: new THREE.Vector3(player.x + F.x * 34 + R.x * 3, 8.5,
+        player.z + F.z * 34 + R.z * 3),
     };
     bigMapOpen = true;
     $('bigmap').style.display = 'grid';
+    $('mapbox').style.display = 'none'; // peta besar menggantikan minimap di shot ini
+    $('mute').style.display = 'none';
   } else if (name === 'sail') {
+    // SAIL: perahu besar kiri-depan di atas pita rute menyala, pulau tujuan
+    // (Karang Layar, berlabel target) tengah-kanan, beam pulau menyala di belakang.
     G.lit[0] = G.lit[1] = true; G.litCount = 2;
     G.mode = 'sail'; G.oil = 2; G.shells = 11; G.pages = 2;
-    const a = ISLANDS[1], b = ISLANDS[2];
-    boatState.x = lerp(a.x, b.x, 0.5); boatState.z = lerp(a.z, b.z, 0.5);
-    boatState.heading = Math.atan2(b.x - a.x, b.z - a.z);
-    boatState.speed = 9;
+    boatState.x = 226; boatState.z = -95; // di segmen rute lepas pantai Pulau Sirih -> dermaga Karang Layar
+    boatState.heading = Math.atan2(266 - 226, -140 + 95);
+    boatState.speed = 9; G.windAngle = 0.4;
+    boat.group.scale.setScalar(1.12);
     player.x = boatState.x; player.z = boatState.z; player.heading = boatState.heading;
     const hd = boatState.heading;
+    const fwd = { x: Math.sin(hd), z: Math.cos(hd) }, right = { x: -fwd.z, z: fwd.x };
+    cam.fov = 54; cam.updateProjectionMatrix();
     shotCamera = {
-      pos: new THREE.Vector3(boatState.x - Math.sin(hd) * 17 + Math.cos(hd) * 8.5, 7.6,
-        boatState.z - Math.cos(hd) * 17 - Math.sin(hd) * 8.5),
-      look: new THREE.Vector3(b.light.x - 14, 10.5, b.light.z + 8),
+      pos: new THREE.Vector3(boatState.x - fwd.x * 16 + right.x * 8, 6.5,
+        boatState.z - fwd.z * 16 + right.z * 8),
+      look: new THREE.Vector3(boatState.x + fwd.x * 55, 8, boatState.z + fwd.z * 55),
     };
   } else if (name === 'walk') {
+    // WALK: penjaga memanjat tangga spiral, desa+pasar padat dan laut di belakang bawah.
     G.oil = 1; G.shells = 4;
     const t = lh.towers[0];
     const prog = 0.6, ang = t.startAng + prog * t.totalAng, r = 3.45 - prog * 0.35;
@@ -509,12 +539,14 @@ function stageShot(name) {
     player.z = isl0.light.z + Math.cos(ang) * r;
     player.y = t.baseY + 1.1 + prog * (t.galleryY - t.baseY - 1.1);
     player.heading = ang + Math.PI / 2;
+    keeper.group.scale.setScalar(1.12);
     moorBoat(isl0);
+    cam.fov = 54; cam.updateProjectionMatrix();
     shotCamera = {
-      pos: new THREE.Vector3(player.x + Math.sin(ang) * 8.6 + Math.cos(ang) * 3.4, player.y + 2.0,
-        player.z + Math.cos(ang) * 8.6 - Math.sin(ang) * 3.4),
-      look: new THREE.Vector3(player.x - Math.sin(ang) * 2.2, player.y + 2.6,
-        player.z - Math.cos(ang) * 2.2),
+      pos: new THREE.Vector3(player.x + Math.sin(ang) * 11.5 + Math.cos(ang) * 4.5, player.y + 2.4,
+        player.z + Math.cos(ang) * 11.5 - Math.sin(ang) * 4.5),
+      look: new THREE.Vector3(player.x - Math.sin(ang) * 3.5, player.y + 1.4,
+        player.z - Math.cos(ang) * 3.5),
     };
   }
   G.score = computeScore(G);
@@ -560,7 +592,8 @@ function frame() {
     animateKeeper(keeper, 0, dt, elapsed);
   } else {
     const bob = animateKeeper(keeper, G.mode === 'walk' ? player.speed : 0, dt, elapsed, player.grounded);
-    if (SHOT === 'cover') { keeper.armR.rotation.x = -0.95; keeper.armL.rotation.x = 0.18;
+    if (SHOT === 'cover' || SHOT === 'beam') { keeper.armR.rotation.x = -0.95; keeper.armL.rotation.x = 0.18;
+      keeper.head.rotation.y = -0.18; // wajah 3/4 ke kamera
       keeper.lanternGlow.material.opacity = 0.9; keeper.lanternGlow.scale.set(2.7, 2.7, 1); } // lentera diangkat, menyala jelas
     keeper.group.position.set(player.x, player.y + bob, player.z);
     keeper.group.rotation.y = player.heading;
@@ -570,12 +603,17 @@ function frame() {
   npc.group.rotation.y = angleLerp(npc.group.rotation.y,
     Math.atan2(player.x - npcPos.x, player.z - npcPos.z), Math.min(1, dt * 2));
   animateKeeper(npc, 0, dt, elapsed + 2);
+  villagers.forEach((v, i) => animateKeeper(v, 0, dt, elapsed + i * 1.7));
 
   // dunia hidup
   const anim = islandData.animated;
   if (anim.windmill) anim.windmill.rotation.z += dt * (0.5 + G.windSpeed * 0.5);
   if (anim.bell) anim.bell.rotation.x = Math.sin(elapsed * 1.3) * 0.16;
   anim.flames.forEach((f, i) => { f.scale.y = 1 + Math.sin(elapsed * 9 + i * 2) * 0.22; });
+  if (anim.routeMats.length) { // pita rute berdenyut lembut agar terbaca di air
+    anim.routeMats[0].opacity = 0.44 + Math.sin(elapsed * 2.2) * 0.07;
+    anim.routeMats[1].opacity = 0.95 + Math.sin(elapsed * 2.2) * 0.05;
+  }
   anim.buoys.forEach((b) => {
     b.mesh.position.y = waveHeight(b.mesh.position.x, b.mesh.position.z, elapsed, waveAmp);
     b.mesh.rotation.set(Math.sin(elapsed + b.phase) * 0.12, 0, Math.cos(elapsed * 0.8 + b.phase) * 0.12);
@@ -600,7 +638,7 @@ function frame() {
   }
   // label target di atas mercusuar tujuan
   const ti = targetIndex();
-  if (ti >= 0 && (G.mode === 'sail' || SHOT)) {
+  if (ti >= 0 && G.mode === 'sail') { // label target hanya saat berlayar (cover/beam bersih)
     if (targetLabelFor !== ti) {
       targetLabelFor = ti;
       const fresh = textSprite(`🎯 ${ISLANDS[ti].name}`, 1.05);

@@ -9,7 +9,7 @@ const RAMP_TURNS = 2.25;
 function towerTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 512;
   const g = c.getContext('2d');
-  const bands = ['#b23a30', '#f7f2e6', '#b23a30', '#f7f2e6', '#b23a30', '#f7f2e6'];
+  const bands = ['#c0392b', '#fff8ea', '#c0392b', '#fff8ea', '#c0392b', '#fff8ea'];
   bands.forEach((col, i) => { g.fillStyle = col; g.fillRect(0, i * 86, 256, 86); });
   g.fillStyle = 'rgba(90,60,40,.18)';
   for (let i = 0; i < 260; i++) g.fillRect(Math.random() * 256, Math.random() * 512, 3, 9);
@@ -28,8 +28,9 @@ function beamTexture() {
   const c = document.createElement('canvas'); c.width = 16; c.height = 256;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, 'rgba(255,214,130,0.98)');
-  grad.addColorStop(0.3, 'rgba(255,176,74,0.62)');
+  grad.addColorStop(0, 'rgba(255,226,160,1)');
+  grad.addColorStop(0.3, 'rgba(255,176,74,0.78)');
+  grad.addColorStop(0.75, 'rgba(255,150,50,0.32)');
   grad.addColorStop(1, 'rgba(255,150,50,0)');
   g.fillStyle = grad; g.fillRect(0, 0, 16, 256);
   return new THREE.CanvasTexture(c);
@@ -103,18 +104,26 @@ export function buildLighthouses(scene) {
     const glow = glowSprite(0xffd98f, 7);
     glow.position.y = galleryY + 1.35; glow.material.opacity = 0.25; g.add(glow);
 
-    // beam dua arah berlawanan (kerucut aditif)
+    // beam dua arah: halo amber lebar + inti terang sempit (terbaca melawan langit terang)
     const beamGroup = new THREE.Group();
     beamGroup.position.y = galleryY + 1.35;
-    const coneMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xff7a1a, transparent: true,
-      opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }); // normal blending: amber terbaca melawan langit terang
-    const coneGeo = new THREE.ConeGeometry(13, 155, 20, 1, true);
-    coneGeo.translate(0, -77.5, 0); coneGeo.rotateX(-Math.PI / 2);
-    const coneMatB = coneMat.clone();
+    const coneMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xff8c1a, transparent: true,
+      opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const coreMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xffe2a0, transparent: true,
+      opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      blending: THREE.AdditiveBlending });
+    const coneGeo = new THREE.ConeGeometry(16, 178, 20, 1, true);
+    coneGeo.translate(0, -89, 0); coneGeo.rotateX(-Math.PI / 2);
+    const coreGeo = new THREE.ConeGeometry(5.5, 178, 14, 1, true);
+    coreGeo.translate(0, -89, 0); coreGeo.rotateX(-Math.PI / 2);
+    const coneMatB = coneMat.clone(), coreMatB = coreMat.clone();
     const coneA = new THREE.Mesh(coneGeo, coneMat);
     const coneB = new THREE.Mesh(coneGeo, coneMatB); coneB.rotation.y = Math.PI;
     coneB.scale.set(0.8, 0.8, 0.72);
-    beamGroup.add(coneA, coneB);
+    const coreA = new THREE.Mesh(coreGeo, coreMat);
+    const coreB = new THREE.Mesh(coreGeo, coreMatB); coreB.rotation.y = Math.PI;
+    coreB.scale.set(0.8, 0.8, 0.72);
+    beamGroup.add(coneA, coneB, coreA, coreB);
     beamGroup.rotation.order = 'YXZ'; // yaw lalu pitch naik
     beamGroup.rotation.x = -0.06;
     beamGroup.visible = false;
@@ -154,7 +163,7 @@ export function buildLighthouses(scene) {
 
     towers.push({
       isl, index, group: g, baseY, galleryY: baseY + galleryY + 0.28,
-      lampY: baseY + galleryY + 1.35, beamGroup, coneMat, coneMatB, lampMat, lampCore, glow,
+      lampY: baseY + galleryY + 1.35, beamGroup, coneMat, coneMatB, coreMat, coreMatB, lampMat, lampCore, glow,
       marker, startAng, totalAng, beamAngle: doorAng + 0.8,
     });
   });
@@ -165,13 +174,16 @@ export function buildLighthouses(scene) {
     dummy.position.set(s.x, s.y, s.z); dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(1);
     dummy.updateMatrix(); stepMesh.setMatrixAt(i, dummy.matrix);
   });
-  stepMesh.castShadow = true; stepMesh.receiveShadow = true; scene.add(stepMesh);
+  stepMesh.castShadow = true; stepMesh.receiveShadow = true;
+  stepMesh.instanceMatrix.needsUpdate = true; stepMesh.frustumCulled = false;
+  scene.add(stepMesh);
   const postMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.045, 1.1, 5),
     MAT.woodDark, postSpots.length);
   postSpots.forEach((s, i) => {
     dummy.position.set(s.x, s.y, s.z); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
     postMesh.setMatrixAt(i, dummy.matrix);
   });
+  postMesh.instanceMatrix.needsUpdate = true; postMesh.frustumCulled = false;
   scene.add(postMesh);
 
   // satu spotlight nyata mengikuti beam terdekat yang menyala/diarahkan
@@ -207,12 +219,14 @@ export function updateLighthouses(lh, lit, aimingIndex, time, dt, playerPos) {
     if (isLit) t.beamAngle += dt * 0.32; // beam menyala berputar otomatis
     t.beamGroup.rotation.y = t.beamAngle;
     t.beamGroup.visible = isLit || aiming;
-    t.coneMat.opacity = isLit ? 0.85 : aiming ? 0.85 : 0;
-    t.coneMatB.opacity = t.coneMat.opacity * 0.5;
-    t.lampMat.emissiveIntensity = isLit ? 2.6 : aiming ? 1.6 : 0.25;
+    t.coneMat.opacity = isLit || aiming ? 0.95 : 0;
+    t.coneMatB.opacity = t.coneMat.opacity * 0.55;
+    t.coreMat.opacity = isLit || aiming ? 0.9 : 0;
+    t.coreMatB.opacity = t.coreMat.opacity * 0.5;
+    t.lampMat.emissiveIntensity = isLit ? 3.0 : aiming ? 1.8 : 0.25;
     t.lampCore.visible = isLit || aiming;
-    t.glow.material.opacity = isLit ? 0.55 : aiming ? 0.5 : 0.2;
-    const gs = isLit ? 7 + Math.sin(time * 2 + i) * 0.7 : 5;
+    t.glow.material.opacity = isLit ? 0.7 : aiming ? 0.6 : 0.2;
+    const gs = isLit ? 9 + Math.sin(time * 2 + i) * 0.8 : 5.5;
     t.glow.scale.set(gs, gs, 1);
     t.marker.visible = aiming && !isLit;
     if (t.marker.visible) {

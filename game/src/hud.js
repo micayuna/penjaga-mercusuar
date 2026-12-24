@@ -21,9 +21,9 @@ function projector(w, h, pad) {
 export function drawMap(canvas, G, player, boat, targetIndex, big) {
   const g = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
-  const P = projector(w, h, big ? 46 : 12);
+  const P = projector(w, h, big ? 40 : 12);
   const sea = g.createLinearGradient(0, 0, w, h);
-  sea.addColorStop(0, '#2a7d9e'); sea.addColorStop(0.6, '#1d6f8e'); sea.addColorStop(1, '#175a78');
+  sea.addColorStop(0, '#1d8fc0'); sea.addColorStop(0.6, '#14719e'); sea.addColorStop(1, '#0d5a8c');
   g.fillStyle = sea; g.fillRect(0, 0, w, h);
   g.strokeStyle = 'rgba(255,220,170,.25)'; g.lineWidth = 1;
   for (let i = 0; i < 26; i++) { // garis gelombang halus
@@ -40,15 +40,17 @@ export function drawMap(canvas, G, player, boat, targetIndex, big) {
     grad.addColorStop(1, 'rgba(70,66,92,0)');
     g.fillStyle = grad; g.fillRect(0, 0, w, h);
   }
-  // rute rantai pulau (putus-putus emas, tebal agar terbaca kecil)
-  g.strokeStyle = '#ffd98f'; g.lineWidth = big ? 4 : 3.4;
-  g.setLineDash([big ? 13 : 8, big ? 9 : 6]);
-  g.beginPath();
-  ISLANDS.forEach((isl, i) => {
-    const x = P.x(isl.light.x), y = P.y(isl.light.z);
-    if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-  });
-  g.stroke();
+  // rute rantai pulau: halo amber + inti putus-putus emas tebal
+  for (const [style, width] of [['rgba(255,150,40,.45)', big ? 10 : 8], ['#ffcf6b', big ? 4.5 : 3.8]]) {
+    g.strokeStyle = style; g.lineWidth = width;
+    g.setLineDash([big ? 13 : 8, big ? 9 : 6]);
+    g.beginPath();
+    ISLANDS.forEach((isl, i) => {
+      const x = P.x(isl.light.x), y = P.y(isl.light.z);
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    });
+    g.stroke();
+  }
   // rute aktif pemain -> target (putih terang)
   if (targetIndex >= 0) {
     const t = ISLANDS[targetIndex];
@@ -61,11 +63,11 @@ export function drawMap(canvas, G, player, boat, targetIndex, big) {
   // pulau + ikon mercusuar
   ISLANDS.forEach((isl, i) => {
     const x = P.x(isl.x), y = P.y(isl.z), r = Math.max(isl.r * P.s, big ? 17 : 10);
-    g.fillStyle = '#e8cf9e';
+    g.fillStyle = '#f0d9a0';
     g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-    g.fillStyle = '#5d9448';
+    g.fillStyle = '#3f9e4d';
     g.beginPath(); g.arc(x, y, r * 0.78, 0, 7); g.fill();
-    g.fillStyle = '#7fb069';
+    g.fillStyle = '#69b85c';
     g.beginPath(); g.arc(x - r * 0.18, y - r * 0.15, r * 0.45, 0, 7); g.fill();
     const lx = P.x(isl.light.x), ly = P.y(isl.light.z);
     if (G.lit[i]) {
@@ -87,12 +89,12 @@ export function drawMap(canvas, G, player, boat, targetIndex, big) {
     g.lineWidth = i === targetIndex ? 2.6 : 1.2;
     g.beginPath(); g.arc(lx, ly, big ? 17 : 11, 0, 7); g.stroke();
     if (big) {
-      g.font = 'bold 19px Georgia'; g.textAlign = 'center';
+      g.font = 'bold 18px Georgia'; g.textAlign = 'center';
       g.fillStyle = 'rgba(20,26,44,.75)';
       const label = `${i + 1}. ${isl.name}`;
       const twd = g.measureText(label).width + 16;
-      g.fillRect(x - twd / 2, y + r + 4, twd, 27);
-      g.fillStyle = '#ffe9bd'; g.fillText(label, x, y + r + 24);
+      g.fillRect(x - twd / 2, y + r + 4, twd, 25);
+      g.fillStyle = '#ffe9bd'; g.fillText(label, x, y + r + 22);
     }
   });
   // perahu
@@ -178,30 +180,30 @@ export function createHUD() {
       if (info.bigMapOpen) drawMap($('bigmapcv'), G, info.player, info.boat, info.targetIndex, true);
       // kompas strip
       const cv = $('compasscv'), g = cv.getContext('2d');
-      g.clearRect(0, 0, 340, 34);
+      g.clearRect(0, 0, 380, 40);
       const heading = info.headingDeg;
       const labels = { 0: 'U', 45: 'TL', 90: 'T', 135: 'TG', 180: 'S', 225: 'BD', 270: 'B', 315: 'BL' };
       g.textAlign = 'center';
       for (let d = -70; d <= 70; d += 5) {
         const deg = ((Math.round((heading + d) / 5) * 5) % 360 + 360) % 360;
-        const x = 170 + d * 2.3;
+        const x = 190 + d * 2.55;
         if (deg % 45 === 0) {
           g.fillStyle = deg === 0 ? '#ffb52e' : '#ffe9bd';
-          g.font = 'bold 16px Georgia';
-          g.fillText(labels[deg], x, 21);
+          g.font = 'bold 20px Georgia';
+          g.fillText(labels[deg], x, 25);
         } else if (deg % 15 === 0) {
-          g.fillStyle = 'rgba(255,233,189,.8)'; g.fillRect(x - 1, 12, 2, 10);
+          g.fillStyle = 'rgba(255,233,189,.85)'; g.fillRect(x - 1, 13, 2.5, 12);
         }
       }
       if (info.targetBearingDeg !== null) {
         let rel = ((info.targetBearingDeg - heading + 540) % 360) - 180;
         if (Math.abs(rel) < 72) {
-          const x = 170 + rel * 2.3;
+          const x = 190 + rel * 2.55;
           g.fillStyle = '#ffb52e';
-          g.beginPath(); g.moveTo(x, 26); g.lineTo(x - 6, 33); g.lineTo(x + 6, 33); g.fill();
+          g.beginPath(); g.moveTo(x, 29); g.lineTo(x - 7, 39); g.lineTo(x + 7, 39); g.fill();
         }
       }
-      g.fillStyle = '#fff'; g.fillRect(169, 2, 2, 8);
+      g.fillStyle = '#fff'; g.fillRect(189, 1, 2.5, 9);
     },
   };
   return hud;

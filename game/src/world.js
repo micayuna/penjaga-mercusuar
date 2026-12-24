@@ -5,10 +5,10 @@ import { ISLANDS, glowSprite } from './islands.js';
 export const SUN_DIR = new THREE.Vector3(-0.62, 0.34, 0.42).normalize(); // matahari senja di barat daya
 
 export function buildWorld(scene) {
-  scene.fog = new THREE.Fog(0xd9e6ec, 260, 1500); // kabut biru lembut, bukan oranye
-  const hemi = new THREE.HemisphereLight(0xcfe4f5, 0x8fae7d, 0.45);
+  scene.fog = new THREE.Fog(0xbdd6ea, 340, 1650); // kabut biru lembut tipis, warna dunia tetap jenuh
+  const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x6f9e5d, 0.52);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe7c4, 0.95);
+  const sun = new THREE.DirectionalLight(0xffe8c4, 0.98);
   sun.position.copy(SUN_DIR).multiplyScalar(160);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -17,7 +17,7 @@ export function buildWorld(scene) {
   sun.shadow.camera.near = 20; sun.shadow.camera.far = 420;
   sun.shadow.bias = -0.0006;
   scene.add(sun); scene.add(sun.target);
-  const fill = new THREE.DirectionalLight(0x9fc6e8, 0.15);
+  const fill = new THREE.DirectionalLight(0x9fc6e8, 0.24);
   fill.position.set(80, 60, -90); scene.add(fill);
 
   // kubah langit shader gradien senja terang + piringan matahari
@@ -33,13 +33,13 @@ export function buildWorld(scene) {
       'varying vec3 vDir; uniform vec3 sunDir; uniform float storm;',
       'void main(){',
       ' float h = clamp(vDir.y, -0.08, 1.0);',
-      ' vec3 horizon = mix(vec3(0.99,0.86,0.71), vec3(0.45,0.42,0.48), storm);',
-      ' vec3 mid = mix(vec3(0.83,0.82,0.88), vec3(0.38,0.36,0.44), storm);',
-      ' vec3 zenith = mix(vec3(0.42,0.64,0.88), vec3(0.22,0.26,0.38), storm);',
+      ' vec3 horizon = mix(vec3(0.95,0.76,0.55), vec3(0.45,0.42,0.48), storm);',
+      ' vec3 mid = mix(vec3(0.52,0.72,0.94), vec3(0.38,0.36,0.44), storm);',
+      ' vec3 zenith = mix(vec3(0.14,0.42,0.85), vec3(0.22,0.26,0.38), storm);',
       ' vec3 col = mix(horizon, mid, smoothstep(0.0,0.34,h));',
       ' col = mix(col, zenith, smoothstep(0.22,0.78,h));',
       ' float s = max(dot(normalize(vDir), sunDir), 0.0);',
-      ' col += vec3(1.0,0.72,0.38) * pow(s, 9.0) * 0.16 * (1.0-storm*0.85);',
+      ' col += vec3(1.0,0.72,0.38) * pow(s, 9.0) * 0.11 * (1.0-storm*0.85);',
       ' col += vec3(1.0,0.88,0.62) * smoothstep(0.9993,0.9997,s) * 1.5 * (1.0-storm);',
       ' gl_FragColor = vec4(col, 1.0); }',
     ].join('\n'),
@@ -49,8 +49,8 @@ export function buildWorld(scene) {
 
   // air laut: material standar + lapisan kilau bergerak
   const water = new THREE.Mesh(new THREE.PlaneGeometry(3200, 2400, 1, 1),
-    new THREE.MeshStandardMaterial({ color: 0x1565a8, roughness: 0.38, metalness: 0.05,
-      transparent: true, opacity: 0.96 }));
+    new THREE.MeshStandardMaterial({ color: 0x0d65a8, roughness: 0.3, metalness: 0.08,
+      transparent: true, opacity: 0.97 }));
   water.rotation.x = -Math.PI / 2; water.position.set(620, 0, -370);
   water.receiveShadow = true;
   scene.add(water);
@@ -67,13 +67,13 @@ export function buildWorld(scene) {
     return t;
   })();
   const sparkle = new THREE.Mesh(new THREE.PlaneGeometry(3200, 2400),
-    new THREE.MeshBasicMaterial({ map: sparkleTex, transparent: true, opacity: 0.10,
+    new THREE.MeshBasicMaterial({ map: sparkleTex, transparent: true, opacity: 0.18,
       blending: THREE.AdditiveBlending, depthWrite: false }));
   sparkle.rotation.x = -Math.PI / 2; sparkle.position.set(620, 0.07, -370);
   scene.add(sparkle);
   // jalur pantulan matahari di air
   const sunPath = new THREE.Mesh(new THREE.PlaneGeometry(110, 1100),
-    new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.06,
+    new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.10,
       blending: THREE.AdditiveBlending, depthWrite: false }));
   sunPath.rotation.x = -Math.PI / 2;
   sunPath.rotation.z = Math.atan2(SUN_DIR.x, SUN_DIR.z);
@@ -88,9 +88,9 @@ export function buildWorld(scene) {
     for (let i = 0; i < 26; i++) {
       const x = 40 + rng() * 176, y = 45 + rng() * 40, r = 18 + rng() * 30;
       const grad = g.createRadialGradient(x, y, 2, x, y, r);
-      grad.addColorStop(0, 'rgba(255,238,220,0.85)');
-      grad.addColorStop(0.7, 'rgba(255,205,170,0.38)');
-      grad.addColorStop(1, 'rgba(255,190,160,0)');
+      grad.addColorStop(0, 'rgba(255,250,240,0.95)');
+      grad.addColorStop(0.7, 'rgba(255,224,196,0.5)');
+      grad.addColorStop(1, 'rgba(255,205,180,0)');
       g.fillStyle = grad; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
     }
     return new THREE.CanvasTexture(c);
@@ -99,7 +99,7 @@ export function buildWorld(scene) {
   const rngC = seededRandom(99);
   for (let i = 0; i < 46; i++) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true,
-      opacity: 0.3 + rngC() * 0.28, depthWrite: false, fog: false }));
+      opacity: 0.36 + rngC() * 0.26, depthWrite: false, fog: false }));
     const a = rngC() * Math.PI * 2, d = 500 + rngC() * 1300;
     sp.position.set(620 + Math.cos(a) * d, 180 + rngC() * 220, -370 + Math.sin(a) * d);
     const w = 200 + rngC() * 300;
@@ -110,7 +110,7 @@ export function buildWorld(scene) {
   const stormWall = new THREE.Group();
   for (let i = 0; i < 26; i++) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true,
-      opacity: 0.92, color: 0x4a4a5e, depthWrite: false, fog: false }));
+      opacity: 0.78, color: 0x5c5c70, depthWrite: false, fog: false }));
     sp.position.set(-i * 55 + (rngC() - 0.5) * 120, 60 + rngC() * 130, 420 - i * 38);
     const w = 340 + rngC() * 320;
     sp.scale.set(w, w * 0.42, 1);
@@ -132,6 +132,7 @@ export function buildWorld(scene) {
       const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), gullMat);
       body.scale.set(1, 0.8, 2.1);
       gull.add(wl, wr, body);
+      gull.scale.setScalar(1.45);
       scene.add(gull);
       gulls.push({ mesh: gull, wl, wr, cx: isl.x, cz: isl.z, r: 26 + i * 13 + ii,
         h: 26 + i * 5, speed: 0.14 + i * 0.03, phase: i * 2.2 + ii });
@@ -189,12 +190,12 @@ export function buildWorld(scene) {
 export function applyStorm(scene, world, level, cameraPos, dt, time) {
   const s = clamp(level, 0, 1);
   world.skyUniforms.storm.value = s * 0.92;
-  scene.fog.color.setRGB(lerp(0.85, 0.32, s), lerp(0.90, 0.33, s), lerp(0.93, 0.42, s));
-  scene.fog.far = lerp(1400, 620, s);
-  world.sun.intensity = lerp(0.95, 0.5, s);
-  world.hemi.intensity = lerp(0.45, 0.28, s);
-  world.water.material.color.setHex(0x1565a8).lerp(new THREE.Color(0x33566e), s);
-  world.sunPath.material.opacity = 0.06 * (1 - s);
+  scene.fog.color.setRGB(lerp(0.74, 0.32, s), lerp(0.84, 0.33, s), lerp(0.92, 0.42, s));
+  scene.fog.far = lerp(1650, 650, s);
+  world.sun.intensity = lerp(0.98, 0.5, s);
+  world.hemi.intensity = lerp(0.52, 0.3, s);
+  world.water.material.color.setHex(0x0d65a8).lerp(new THREE.Color(0x33566e), s);
+  world.sunPath.material.opacity = 0.10 * (1 - s);
   world.stormWall.position.set(lerp(-1500, -420, s), 0, lerp(900, 300, s));
   world.rain.material.opacity = clamp((s - 0.62) * 2.2, 0, 0.75);
   if (world.rain.material.opacity > 0) {

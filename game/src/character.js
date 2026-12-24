@@ -9,28 +9,37 @@ function part(geo, mat, x, y, z) {
   return m;
 }
 
-// opts: { jacket, pants, skin, hat, beard, old }
+// opts: { jacket, pants, skin, hat, vest, beard, old }
 export function buildKeeper(opts = {}) {
-  const jacket = M(opts.jacket ?? 0x1f3f63, 0.85);
-  const pants = M(opts.pants ?? 0x5a4632, 0.95);
-  const skin = M(opts.skin ?? 0xc98d64, 0.75);
+  const jacket = M(opts.jacket ?? 0x24507e, 0.85);
+  const pants = M(opts.pants ?? 0x6b4a2e, 0.95);
+  const skin = M(opts.skin ?? 0xd69a6b, 0.7);
+  const hair = M(opts.beard ?? (opts.old ? 0xe8e2d4 : 0x4a3421), 1);
   const g = new THREE.Group();
 
   const legL = new THREE.Group(); legL.position.set(-0.14, 0.92, 0);
   const legR = new THREE.Group(); legR.position.set(0.14, 0.92, 0);
   for (const leg of [legL, legR]) {
-    leg.add(part(new THREE.CylinderGeometry(0.105, 0.085, 0.82, 9), pants, 0, -0.41, 0));
-    leg.add(part(new THREE.BoxGeometry(0.17, 0.13, 0.34), M(0x3a2a1c, 0.9), 0, -0.86, 0.07)); // sepatu bot
+    leg.add(part(new THREE.CylinderGeometry(0.11, 0.09, 0.78, 9), pants, 0, -0.39, 0));
+    leg.add(part(new THREE.CylinderGeometry(0.105, 0.115, 0.3, 9), M(0x3a2a1c, 0.9), 0, -0.74, 0)); // batang bot
+    leg.add(part(new THREE.BoxGeometry(0.18, 0.13, 0.38), M(0x2e2013, 0.9), 0, -0.87, 0.08)); // sepatu bot
     g.add(leg);
   }
-  // torso jaket + rompi oranye + sabuk
+  // torso jaket + rompi + kerah + kancing emas + saku + sabuk
   const torso = part(new THREE.CylinderGeometry(0.27, 0.33, 0.78, 12), jacket, 0, 1.3, 0);
   torso.scale.z = 0.78; g.add(torso);
   const vest = part(new THREE.CylinderGeometry(0.29, 0.34, 0.42, 12, 1, true),
-    M(0xc95f24, 0.85), 0, 1.36, 0);
+    M(opts.vest ?? 0xe06a1e, 0.85), 0, 1.36, 0);
   vest.scale.z = 0.8; g.add(vest);
-  g.add(part(new THREE.CylinderGeometry(0.34, 0.34, 0.11, 12), M(0x3a2a1c, 0.9), 0, 0.96, 0));
-  g.add(part(new THREE.BoxGeometry(0.13, 0.1, 0.05), M(0xc9a227, 0.35, { metalness: 0.7 }), 0, 0.96, 0.27));
+  const collar = part(new THREE.TorusGeometry(0.17, 0.055, 8, 14), M(0xf2c14e, 0.9), 0, 1.68, 0);
+  collar.rotation.x = Math.PI / 2; g.add(collar); // syal/kerah kuning terbaca dari jauh
+  for (let i = 0; i < 3; i++)
+    g.add(part(new THREE.SphereGeometry(0.032, 8, 7),
+      M(0xc9a227, 0.3, { metalness: 0.8 }), 0, 1.5 - i * 0.17, 0.245 - i * 0.012));
+  for (const sx of [-1, 1])
+    g.add(part(new THREE.BoxGeometry(0.15, 0.16, 0.05), jacket, sx * 0.17, 1.12, 0.21));
+  g.add(part(new THREE.CylinderGeometry(0.34, 0.34, 0.12, 12), M(0x3a2a1c, 0.9), 0, 0.96, 0));
+  g.add(part(new THREE.BoxGeometry(0.15, 0.11, 0.05), M(0xc9a227, 0.35, { metalness: 0.7 }), 0, 0.96, 0.27));
   // ransel + gulungan peta
   const pack = part(new THREE.BoxGeometry(0.46, 0.62, 0.26), M(0x7a5c33, 0.95), 0, 1.34, -0.34);
   g.add(pack);
@@ -41,44 +50,55 @@ export function buildKeeper(opts = {}) {
   const armL = new THREE.Group(); armL.position.set(-0.36, 1.6, 0);
   const armR = new THREE.Group(); armR.position.set(0.36, 1.6, 0);
   for (const arm of [armL, armR]) {
+    arm.add(part(new THREE.SphereGeometry(0.13, 10, 8), jacket, 0, -0.02, 0)); // bahu
     arm.add(part(new THREE.CylinderGeometry(0.095, 0.08, 0.68, 9), jacket, 0, -0.32, 0));
+    arm.add(part(new THREE.CylinderGeometry(0.09, 0.095, 0.12, 9), M(0xf2c14e, 0.9), 0, -0.6, 0)); // manset
     arm.add(part(new THREE.SphereGeometry(0.095, 9, 8), skin, 0, -0.72, 0));
     g.add(arm);
   }
-  // lentera menyala di tangan kanan
-  const lantern = new THREE.Group(); lantern.position.set(0, -0.86, 0.06);
-  lantern.add(part(new THREE.CylinderGeometry(0.13, 0.16, 0.3, 8),
-    M(0xffc46b, 0.3, { emissive: 0xff9a2e, emissiveIntensity: 1.8, transparent: true, opacity: 0.92 }), 0, 0, 0));
-  lantern.add(part(new THREE.ConeGeometry(0.19, 0.14, 8), M(0x3a3f4a, 0.6, { metalness: 0.5 }), 0, 0.22, 0));
-  lantern.add(part(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 8), M(0x3a3f4a, 0.6, { metalness: 0.5 }), 0, -0.17, 0));
-  const lanternGlow = glowSprite(0xffc46b, 1.9); lantern.add(lanternGlow);
+  // lentera besar menyala di tangan kanan
+  const lantern = new THREE.Group(); lantern.position.set(0, -0.9, 0.08);
+  lantern.add(part(new THREE.CylinderGeometry(0.16, 0.19, 0.38, 8),
+    M(0xffc46b, 0.3, { emissive: 0xff9a2e, emissiveIntensity: 2.2, transparent: true, opacity: 0.94 }), 0, 0, 0));
+  lantern.add(part(new THREE.ConeGeometry(0.23, 0.16, 8), M(0x3a3f4a, 0.6, { metalness: 0.5 }), 0, 0.27, 0));
+  lantern.add(part(new THREE.CylinderGeometry(0.19, 0.19, 0.06, 8), M(0x3a3f4a, 0.6, { metalness: 0.5 }), 0, -0.21, 0));
+  const handle = part(new THREE.TorusGeometry(0.13, 0.025, 6, 12, Math.PI),
+    M(0x3a3f4a, 0.6, { metalness: 0.5 }), 0, 0.34, 0);
+  lantern.add(handle);
+  const lanternGlow = glowSprite(0xffc46b, 2.5); lantern.add(lanternGlow);
   const lanternLight = new THREE.PointLight(0xffb52e, 1.15, 15, 1.6);
   lantern.add(lanternLight);
   armR.add(lantern);
 
-  // kepala: wajah, hidung, telinga, janggut, topi penjaga
+  // kepala: wajah terbaca — mata putih+pupil, alis tebal, hidung, kumis, janggut, pipi
   const head = new THREE.Group(); head.position.y = 1.86;
-  const skull = part(new THREE.SphereGeometry(0.235, 18, 14), skin, 0, 0.1, 0);
+  const skull = part(new THREE.SphereGeometry(0.25, 18, 14), skin, 0, 0.1, 0);
   skull.scale.set(0.92, 1.08, 0.98); head.add(skull);
-  head.add(part(new THREE.SphereGeometry(0.055, 8, 7), skin, 0, 0.05, 0.23)); // hidung
+  const nose = part(new THREE.SphereGeometry(0.065, 9, 8), skin, 0, 0.04, 0.24);
+  nose.scale.set(0.85, 1.15, 1); head.add(nose);
   for (const sx of [-1, 1]) {
-    head.add(part(new THREE.SphereGeometry(0.055, 8, 7), skin, sx * 0.21, 0.1, 0)); // telinga
-    const eye = part(new THREE.SphereGeometry(0.028, 8, 7), M(0x241a12, 0.4), sx * 0.085, 0.16, 0.205);
-    head.add(eye);
-    const brow = part(new THREE.BoxGeometry(0.09, 0.025, 0.03),
-      M(opts.old ? 0xd8d4cc : 0x3a2a1c, 1), sx * 0.085, 0.225, 0.21);
-    head.add(brow);
+    head.add(part(new THREE.SphereGeometry(0.06, 8, 7), skin, sx * 0.225, 0.1, 0)); // telinga
+    const white = part(new THREE.SphereGeometry(0.048, 10, 8), M(0xffffff, 0.35), sx * 0.09, 0.17, 0.205);
+    white.scale.set(1, 1.15, 0.55); head.add(white);
+    head.add(part(new THREE.SphereGeometry(0.026, 8, 7), M(0x241a12, 0.35), sx * 0.09, 0.17, 0.24)); // pupil
+    const brow = part(new THREE.BoxGeometry(0.11, 0.035, 0.035), hair, sx * 0.09, 0.245, 0.215);
+    brow.rotation.z = sx * -0.12; head.add(brow);
+    const cheek = part(new THREE.SphereGeometry(0.05, 8, 7), M(0xe08a6b, 0.8), sx * 0.14, 0.02, 0.19);
+    cheek.scale.set(1, 0.8, 0.5); head.add(cheek);
+    const stache = part(new THREE.BoxGeometry(0.11, 0.04, 0.045), hair, sx * 0.065, -0.045, 0.225);
+    stache.rotation.z = sx * 0.35; head.add(stache); // kumis
   }
-  const beard = part(new THREE.SphereGeometry(0.19, 12, 10),
-    M(opts.old ? 0xe3ded4 : 0x4a3421, 1), 0, -0.06, 0.09);
-  beard.scale.set(0.95, opts.old ? 1.5 : 0.95, 0.8); head.add(beard);
-  // topi penjaga: mahkota + lidah depan + lencana emas
+  const beard = part(new THREE.SphereGeometry(0.2, 12, 10), hair, 0, -0.1, 0.08);
+  beard.scale.set(0.95, opts.old ? 1.65 : 1.05, 0.82); head.add(beard);
+  // topi penjaga: mahkota + band emas + lidah depan + lencana
   const hatMat = M(opts.hat ?? 0x18304f, 0.85);
-  head.add(part(new THREE.CylinderGeometry(0.24, 0.26, 0.2, 14), hatMat, 0, 0.34, 0));
-  const brim = part(new THREE.CylinderGeometry(0.27, 0.29, 0.045, 14), hatMat, 0, 0.25, 0.05);
-  brim.scale.z = 1.25; head.add(brim);
-  head.add(part(new THREE.SphereGeometry(0.05, 8, 7),
-    M(0xc9a227, 0.3, { metalness: 0.8 }), 0, 0.36, 0.24));
+  head.add(part(new THREE.CylinderGeometry(0.25, 0.27, 0.22, 14), hatMat, 0, 0.36, 0));
+  head.add(part(new THREE.CylinderGeometry(0.275, 0.285, 0.07, 14),
+    M(0xc9a227, 0.45, { metalness: 0.5 }), 0, 0.28, 0)); // band emas
+  const brim = part(new THREE.CylinderGeometry(0.28, 0.3, 0.045, 14), hatMat, 0, 0.25, 0.06);
+  brim.scale.z = 1.3; head.add(brim);
+  head.add(part(new THREE.SphereGeometry(0.058, 9, 8),
+    M(0xffd98f, 0.3, { metalness: 0.8, emissive: 0x8a5a10, emissiveIntensity: 0.5 }), 0, 0.39, 0.25));
   if (opts.old) { // tongkat penjaga tua
     const cane = part(new THREE.CylinderGeometry(0.03, 0.035, 1.25, 7), MAT.woodDark, 0, -0.45, 0.14);
     cane.rotation.x = 0.12; armL.add(cane);
