@@ -4,36 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔦</text></svg>">
-<title>PENJAGA MERCUSUAR — Nyalakan 9 Mercusuar Sebelum Badai</title>
+<title>SEMBILAN CAHAYA TERAKHIR — Nyalakan 9 Mercusuar Sebelum Badai</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;overflow:hidden;background:#f4b978;font-family:"Segoe UI",system-ui,Arial,sans-serif;color:#fff}
   #scene{position:fixed;inset:0;display:block}
   .panel{background:linear-gradient(160deg,rgba(24,32,52,.82),rgba(48,34,40,.78));border:1px solid rgba(255,214,150,.55);
     border-radius:12px;box-shadow:0 4px 18px rgba(40,16,0,.35);backdrop-filter:blur(3px)}
-  #quest{position:fixed;top:14px;left:14px;padding:10px 14px 11px;max-width:400px;z-index:5}
-  #quest h1{font-family:Georgia,"Times New Roman",serif;font-size:21px;letter-spacing:2px;color:#ffd98f;text-shadow:0 2px 6px #0009}
-  #quest .obj{font-size:15.5px;font-weight:600;line-height:1.35;margin-top:2px}
-  #quest .sub{font-size:13px;color:#ffe3b3;margin-top:2px}
+  #quest{position:fixed;top:10px;left:10px;padding:7px 10px 8px;max-width:315px;z-index:5}
+  #quest h1{font-family:Georgia,"Times New Roman",serif;font-size:16px;letter-spacing:2px;color:#ffd98f;text-shadow:0 2px 6px #0009}
+  #quest .obj{font-size:13px;font-weight:600;line-height:1.35;margin-top:2px}
+  #quest .sub{font-size:11.5px;color:#ffe3b3;margin-top:2px}
   #dots{display:flex;gap:5px;margin-top:7px;align-items:center}
-  .dot{width:17px;height:17px;border-radius:50%;border:2px solid #ffd98f;background:#3a4358;display:grid;place-items:center;font-size:10px}
+  .dot{width:14px;height:14px;border-radius:50%;border:2px solid #ffd98f;background:#3a4358;display:grid;place-items:center;font-size:10px}
   .dot.on{background:radial-gradient(circle at 40% 35%,#fff6cf,#ffb52e 70%);color:#5a3400;box-shadow:0 0 10px #ffbe45}
   #stormwrap{margin-top:8px}
   #stormlabel{font-size:12.5px;font-weight:700;letter-spacing:.6px;color:#ffd9c2;display:flex;justify-content:space-between}
   #stormbar{height:9px;border-radius:5px;background:#20293d;border:1px solid #ffffff55;overflow:hidden;margin-top:3px}
   #stormfill{height:100%;width:0%;background:linear-gradient(90deg,#ffb52e,#ff7a3c,#c93b4e);transition:width .5s}
-  #compass{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:340px;height:34px;z-index:5;overflow:hidden;padding:0}
+  #compass{position:fixed;top:10px;left:50%;transform:translateX(-50%) scale(.82);transform-origin:top center;width:340px;height:34px;z-index:5;overflow:hidden;padding:0}
   #compass canvas{display:block}
-  #mapbox{position:fixed;top:14px;right:14px;padding:8px;z-index:5;text-align:center}
-  #minimap{display:block;border-radius:8px}
+  #mapbox{position:fixed;top:10px;right:10px;padding:6px;z-index:5;text-align:center}
+  #minimap{display:block;border-radius:8px;width:148px;height:148px}
   #mapbox .cap{font-size:12px;font-weight:700;letter-spacing:1px;color:#ffd98f;margin-top:4px}
-  #status{position:fixed;left:14px;bottom:14px;padding:10px 14px;z-index:5;min-width:230px}
+  #status{position:fixed;left:10px;bottom:10px;padding:7px 10px;z-index:5;min-width:205px;transform:scale(.88);transform-origin:bottom left}
   .row{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600;margin:3px 0}
   .bar{flex:1;height:10px;border-radius:5px;background:#20293d;border:1px solid #ffffff55;overflow:hidden}
   .bar>i{display:block;height:100%}
   #staminafill{background:linear-gradient(90deg,#7ee08a,#2fae5f)}
   #hullfill{background:linear-gradient(90deg,#ffd98f,#e07b39)}
-  #controls{position:fixed;right:14px;bottom:14px;padding:9px 13px;z-index:5;font-size:13px;line-height:1.5;text-align:right}
+  #controls{position:fixed;right:10px;bottom:10px;padding:7px 10px;z-index:5;font-size:11.5px;line-height:1.5;text-align:right}
   #controls b{color:#ffd98f}
   #target{font-size:15px;font-weight:800;color:#ffe9bd}
   #prompt{position:fixed;left:50%;bottom:19%;transform:translateX(-50%);padding:9px 20px;font-size:17px;font-weight:700;z-index:6;display:none}
@@ -65,7 +65,7 @@
   .btn.ghost{background:rgba(30,38,60,.85);color:#ffe3b3}
   .diff{display:inline-block;margin:4px;padding:9px 18px;border-radius:10px;border:2px solid #ffd98f88;cursor:pointer;font-weight:700;font-size:15px;background:rgba(30,38,60,.7)}
   .diff.sel{background:#ffb52e;color:#4a2a00;border-color:#fff0c8}
-  #mute{position:fixed;top:252px;right:14px;z-index:6;padding:7px 13px;font-size:14px;font-weight:700;cursor:pointer;color:#ffe3b3}
+  #mute{position:fixed;top:198px;right:10px;z-index:6;padding:7px 13px;font-size:14px;font-weight:700;cursor:pointer;color:#ffe3b3}
   #vignette{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,transparent 62%,rgba(60,20,10,.28) 100%)}
   #flash{position:fixed;inset:0;pointer-events:none;z-index:4;background:#fff;opacity:0}
   .hidden{display:none!important}
@@ -76,9 +76,9 @@
 <div id="vignette"></div><div id="flash"></div>
 
 <div id="quest" class="panel">
-  <h1>PENJAGA MERCUSUAR</h1>
+  <h1>SEMBILAN CAHAYA TERAKHIR</h1>
   <div class="obj" id="objective">Nyalakan 9 mercusuar sebelum badai menutup rute!</div>
-  <div class="sub" id="questsub">Berlayar antar pulau • panjat menara • arahkan beam</div>
+  <div class="sub" id="questsub">☑ Berlayar antar pulau &nbsp;☑ Panjat menara &nbsp;☐ Arahkan beam 1/9</div>
   <div id="dots"></div>
   <div id="stormwrap">
     <div id="stormlabel"><span>⛈ BADAI MENDEKAT</span><span id="stormtime">12:00</span></div>
@@ -126,7 +126,7 @@
 </div></div>
 
 <div id="menu" class="overlay"><div class="card panel">
-  <h1>PENJAGA<br>MERCUSUAR</h1>
+  <h1>SEMBILAN CAHAYA<br>TERAKHIR</h1>
   <p>Senja keemasan di rantai 9 pulau. Badai besar mendekat dari barat daya dan rute pelayaran akan tertutup.
      Berlayarlah antar pulau, panjat tiap menara, arahkan <b>beam</b> ke penanda emas, dan nyalakan
      <b>9 mercusuar</b> sebelum badai tiba.</p>

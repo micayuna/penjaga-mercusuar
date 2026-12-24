@@ -21,7 +21,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.9; // senja terang tanpa blowout pasir/langit
+renderer.toneMappingExposure = 1.0; // senja terang tanpa blowout pasir/langit
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(56, 1, 0.1, 5200);
 function resize() {
@@ -400,7 +400,7 @@ function objectiveInfo() {
     targetBearing = (Math.atan2(t.light.x - player.x, -(t.light.z - player.z)) * 180 / Math.PI + 360) % 360;
     if (aimingIndex === ti) {
       objective = `🔦 Arahkan beam ${t.name} ke penanda emas, tahan F!`;
-      questSub = `Mercusuar ${G.litCount}/9 menyala • minyak ${G.oil}`;
+      questSub = `☑ Berlayar  ☐ Panjat  ☐ Beam ${G.litCount}/9 • minyak ${G.oil}`;
     } else if (G.mode === 'sail') {
       objective = `⛵ Berlayar ke ${t.name} (${dist} m) — ikuti rute putus-putus`;
       questSub = `Mercusuar ${G.litCount}/9 menyala • hindari karang dangkal`;
@@ -409,7 +409,7 @@ function objectiveInfo() {
       questSub = `Mercusuar ${G.litCount}/9 menyala • bawa 1 minyak (punya ${G.oil})`;
     } else {
       objective = `⚓ Naik perahu di dermaga, berlayar ke ${t.name}`;
-      questSub = `Mercusuar ${G.litCount}/9 menyala • ${near.island.name}`;
+      questSub = `☑ Berlayar  ☑ Panjat  ☐ Beam ${G.litCount}/9 • ${near.island.name}`;
     }
   }
   const windDeg = ((Math.atan2(Math.sin(G.windAngle), -Math.cos(G.windAngle)) * 180 / Math.PI) + 360) % 360;
@@ -458,8 +458,8 @@ function stageShot(name) {
     player.heading = 0.95; // profil 3/4 menghadap kanan (timur-tenggara) ke arah mercusuar
     boatState.x = 105; boatState.z = -22; // berlayar di air timur, layar terbaca kanan-tengah
     boatState.heading = 0.8; boatState.speed = 6; G.windAngle = 2.0; // layar broadside ke kamera
-    lh.towers[0].beamAngle = 1.75; // beam ke timur-timur laut = kanan frame
-    lh.towers[0].beamGroup.rotation.x = -0.32; // miring naik: diagonal kanan-atas
+    lh.towers[0].beamAngle = 1.95; // beam ke timur-timur laut = kanan frame
+    lh.towers[0].beamGroup.rotation.x = -0.10; // miring naik: diagonal kanan-atas
     cam.fov = 42; cam.updateProjectionMatrix();
     const c = at(14, 6);
     const yaw = Math.atan2(isl0.light.x - c.x, isl0.light.z - c.z) + 0.24;

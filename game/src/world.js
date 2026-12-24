@@ -5,10 +5,10 @@ import { ISLANDS, glowSprite } from './islands.js';
 export const SUN_DIR = new THREE.Vector3(-0.62, 0.34, 0.42).normalize(); // matahari senja di barat daya
 
 export function buildWorld(scene) {
-  scene.fog = new THREE.Fog(0xf0ae7e, 250, 1400);
-  const hemi = new THREE.HemisphereLight(0xa8c8e8, 0xd89a62, 0.34);
+  scene.fog = new THREE.Fog(0xe9b98f, 260, 1500);
+  const hemi = new THREE.HemisphereLight(0xb9cfe4, 0xc99a68, 0.46);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffc98a, 1.22);
+  const sun = new THREE.DirectionalLight(0xffd2a0, 1.38);
   sun.position.copy(SUN_DIR).multiplyScalar(160);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -33,13 +33,13 @@ export function buildWorld(scene) {
       'varying vec3 vDir; uniform vec3 sunDir; uniform float storm;',
       'void main(){',
       ' float h = clamp(vDir.y, -0.08, 1.0);',
-      ' vec3 horizon = mix(vec3(0.99,0.72,0.44), vec3(0.45,0.42,0.48), storm);',
-      ' vec3 mid = mix(vec3(0.96,0.57,0.35), vec3(0.38,0.36,0.44), storm);',
-      ' vec3 zenith = mix(vec3(0.36,0.56,0.84), vec3(0.22,0.26,0.38), storm);',
-      ' vec3 col = mix(horizon, mid, smoothstep(0.0,0.16,h));',
-      ' col = mix(col, zenith, smoothstep(0.13,0.62,h));',
+      ' vec3 horizon = mix(vec3(0.98,0.79,0.56), vec3(0.45,0.42,0.48), storm);',
+      ' vec3 mid = mix(vec3(0.93,0.63,0.46), vec3(0.38,0.36,0.44), storm);',
+      ' vec3 zenith = mix(vec3(0.32,0.47,0.74), vec3(0.22,0.26,0.38), storm);',
+      ' vec3 col = mix(horizon, mid, smoothstep(0.0,0.34,h));',
+      ' col = mix(col, zenith, smoothstep(0.22,0.78,h));',
       ' float s = max(dot(normalize(vDir), sunDir), 0.0);',
-      ' col += vec3(1.0,0.72,0.38) * pow(s, 18.0) * 0.55 * (1.0-storm*0.85);',
+      ' col += vec3(1.0,0.72,0.38) * pow(s, 9.0) * 0.32 * (1.0-storm*0.85);',
       ' col += vec3(1.0,0.88,0.62) * smoothstep(0.9993,0.9997,s) * 2.4 * (1.0-storm);',
       ' gl_FragColor = vec4(col, 1.0); }',
     ].join('\n'),
@@ -49,7 +49,7 @@ export function buildWorld(scene) {
 
   // air laut: material standar + lapisan kilau bergerak
   const water = new THREE.Mesh(new THREE.PlaneGeometry(3200, 2400, 1, 1),
-    new THREE.MeshStandardMaterial({ color: 0x0d4e6e, roughness: 0.16, metalness: 0.25,
+    new THREE.MeshStandardMaterial({ color: 0x18536f, roughness: 0.22, metalness: 0.25,
       transparent: true, opacity: 0.96 }));
   water.rotation.x = -Math.PI / 2; water.position.set(620, 0, -370);
   water.receiveShadow = true;
@@ -67,7 +67,7 @@ export function buildWorld(scene) {
     return t;
   })();
   const sparkle = new THREE.Mesh(new THREE.PlaneGeometry(3200, 2400),
-    new THREE.MeshBasicMaterial({ map: sparkleTex, transparent: true, opacity: 0.3,
+    new THREE.MeshBasicMaterial({ map: sparkleTex, transparent: true, opacity: 0.2,
       blending: THREE.AdditiveBlending, depthWrite: false }));
   sparkle.rotation.x = -Math.PI / 2; sparkle.position.set(620, 0.07, -370);
   scene.add(sparkle);
@@ -191,9 +191,9 @@ export function applyStorm(scene, world, level, cameraPos, dt, time) {
   world.skyUniforms.storm.value = s * 0.92;
   scene.fog.color.setRGB(lerp(0.94, 0.32, s), lerp(0.68, 0.33, s), lerp(0.45, 0.42, s));
   scene.fog.far = lerp(1400, 620, s);
-  world.sun.intensity = lerp(1.22, 0.5, s);
-  world.hemi.intensity = lerp(0.34, 0.28, s);
-  world.water.material.color.setHex(0x0f5578).lerp(new THREE.Color(0x274b5e), s);
+  world.sun.intensity = lerp(1.38, 0.55, s);
+  world.hemi.intensity = lerp(0.46, 0.3, s);
+  world.water.material.color.setHex(0x1b5b76).lerp(new THREE.Color(0x274b5e), s);
   world.sunPath.material.opacity = 0.12 * (1 - s);
   world.stormWall.position.set(lerp(-1500, -420, s), 0, lerp(900, 300, s));
   world.rain.material.opacity = clamp((s - 0.62) * 2.2, 0, 0.75);

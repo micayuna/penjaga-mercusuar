@@ -106,9 +106,9 @@ export function buildLighthouses(scene) {
     // beam dua arah berlawanan (kerucut aditif)
     const beamGroup = new THREE.Group();
     beamGroup.position.y = galleryY + 1.35;
-    const coneMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xff9a2e, transparent: true,
+    const coneMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xff7a1a, transparent: true,
       opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }); // normal blending: amber terbaca melawan langit terang
-    const coneGeo = new THREE.ConeGeometry(10, 155, 20, 1, true);
+    const coneGeo = new THREE.ConeGeometry(13, 155, 20, 1, true);
     coneGeo.translate(0, -77.5, 0); coneGeo.rotateX(-Math.PI / 2);
     const coneMatB = coneMat.clone();
     const coneA = new THREE.Mesh(coneGeo, coneMat);
@@ -207,8 +207,8 @@ export function updateLighthouses(lh, lit, aimingIndex, time, dt, playerPos) {
     if (isLit) t.beamAngle += dt * 0.32; // beam menyala berputar otomatis
     t.beamGroup.rotation.y = t.beamAngle;
     t.beamGroup.visible = isLit || aiming;
-    t.coneMat.opacity = isLit ? 0.42 : aiming ? 0.46 : 0;
-    t.coneMatB.opacity = t.coneMat.opacity * 0.38;
+    t.coneMat.opacity = isLit ? 0.85 : aiming ? 0.85 : 0;
+    t.coneMatB.opacity = t.coneMat.opacity * 0.5;
     t.lampMat.emissiveIntensity = isLit ? 2.6 : aiming ? 1.6 : 0.25;
     t.lampCore.visible = isLit || aiming;
     t.glow.material.opacity = isLit ? 0.55 : aiming ? 0.5 : 0.2;
