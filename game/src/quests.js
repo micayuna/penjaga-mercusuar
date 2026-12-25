@@ -27,7 +27,7 @@ export function newGameState(difficulty) {
     stormLeft: DIFFICULTY[difficulty].stormSeconds,
     lit: new Array(9).fill(false),
     litCount: 0,
-    oil: 1, shells: 0, pages: 0, score: 0,
+    oil: 1, shells: 0, pages: 0, lanterns: 0, score: 0,
     stamina: 1, hull: 100,
     upgrades: { sail: 0, stamina: 0, lantern: 0 },
     achievements: {},
@@ -71,6 +71,7 @@ const ACHIEVEMENTS = [
   ['fiveLit', '🌟 Pencapaian: Separuh Rantai — 5 mercusuar menyala!'],
   ['allPages', '📖 Pencapaian: Arsip Penjaga — 9 halaman logbook terkumpul!'],
   ['rich', '🐚 Pencapaian: Kolektor Kerang — 25 kerang terkumpul!'],
+  ['lanterns', '🏮 Pencapaian: 27 Lentera Badai — seluruh rute menyala!'],
   ['stormRider', '⛈ Pencapaian: Penunggang Badai — menyalakan lampu di tengah badai!'],
 ];
 export function checkAchievements(G, toast) {
@@ -85,12 +86,13 @@ export function checkAchievements(G, toast) {
   if (G.litCount >= 5) got('fiveLit');
   if (G.pages >= 9) got('allPages');
   if (G.shells >= 25) got('rich');
+  if (G.lanterns >= 27) got('lanterns');
   if (G.litCount > 0 && G.stormLeft < DIFFICULTY[G.difficulty].stormSeconds * 0.25) got('stormRider');
 }
 
 export function computeScore(G) {
   const timeBonus = G.won ? Math.round(G.stormLeft) * 2 : 0;
-  return G.litCount * 1000 + G.shells * 25 + G.pages * 150 + timeBonus +
+  return G.litCount * 1000 + G.lanterns * 75 + G.shells * 25 + G.pages * 150 + timeBonus +
     Object.keys(G.achievements).length * 200;
 }
 
@@ -99,7 +101,7 @@ export function saveGame(G, playerPos, boatPos) {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       difficulty: G.difficulty, stormLeft: G.stormLeft, lit: G.lit, litCount: G.litCount,
-      oil: G.oil, shells: G.shells, pages: G.pages, hull: G.hull, upgrades: G.upgrades,
+      oil: G.oil, shells: G.shells, pages: G.pages, lanterns: G.lanterns, hull: G.hull, upgrades: G.upgrades,
       achievements: G.achievements, player: playerPos, boat: boatPos,
     }));
   } catch (e) { /* localStorage tidak tersedia */ }

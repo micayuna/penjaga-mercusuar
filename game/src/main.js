@@ -21,7 +21,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.85; // turunkan blowout pasar/pasir, warna tetap jenuh soft
+renderer.toneMappingExposure = 0.76; // turunkan blowout pasar/pasir, warna tetap jenuh soft
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(56, 1, 0.1, 5200);
 function resize() {
@@ -46,6 +46,8 @@ const villagers = [
   { opts: { jacket: 0x1f7a7d, pants: 0x5a4632, hat: 0xc94f3d, vest: 0xf2c14e, skin: 0xb87a52, beard: 0x2e2013 }, x: -21.8, z: 23.2, h: -0.8 },
   { opts: { jacket: 0xa83a5e, pants: 0x3a4a6b, hat: 0xf2c14e, vest: 0x1f7a7d, skin: 0xe0aa7e, beard: 0x6b4a2e }, x: -20.2, z: 14.8, h: -1.15 },
   { opts: { jacket: 0x3a7ca5, pants: 0x6b4a2e, hat: 0x2e7d32, vest: 0xc94f3d, skin: 0x9a6a44, beard: 0x1c140c }, x: -28.5, z: 25.0, h: -0.45 },
+  { opts: { jacket: 0x7a4a8a, pants: 0x4a3a2e, hat: 0xe09f3e, vest: 0x2e7d6b, skin: 0xc98a5e, beard: 0x2e2013 }, x: -21.5, z: 20.5, h: -0.9 },
+  { opts: { jacket: 0x2e7d6b, pants: 0x5a4632, hat: 0xa83a2e, vest: 0xf2c14e, skin: 0xe0aa7e, beard: 0x6b4a2e }, x: -15.5, z: 15.5, h: -1.2 },
 ].map((v) => {
   const k = buildKeeper(v.opts);
   k.lanternLight.intensity = 0; // glow saja, hemat point light
@@ -83,6 +85,7 @@ function moorBoat(isl) {
 function resetGame(difficulty, save = null) {
   G = newGameState(difficulty);
   islandData.pickups.forEach((p) => { p.taken = false; p.mesh.visible = true; });
+  islandData.lanterns.forEach((l) => { l.taken = false; l.mesh.visible = true; });
   lh.towers.forEach((t) => { t.beamAngle = Math.atan2(t.isl.dockDir.x, t.isl.dockDir.z) + 0.9; });
   player.x = isl0.dock.x; player.z = isl0.dock.z;
   player.y = groundHeight(player.x, player.z);
@@ -93,7 +96,7 @@ function resetGame(difficulty, save = null) {
   if (save) {
     Object.assign(G, {
       stormLeft: save.stormLeft, lit: save.lit, litCount: save.litCount, oil: save.oil,
-      shells: save.shells, pages: save.pages, hull: save.hull, upgrades: save.upgrades,
+      shells: save.shells, pages: save.pages, lanterns: save.lanterns || 0, hull: save.hull, upgrades: save.upgrades,
       achievements: save.achievements || {},
     });
     player.x = save.player.x; player.z = save.player.z;
@@ -262,6 +265,14 @@ function groundAt(x, z, y) {
   return g;
 }
 
+function collectLanterns(x, z, radius) {
+  for (const l of islandData.lanterns) {
+    if (l.taken || dist2d(x, z, l.x, l.z) > radius) continue;
+    l.taken = true; l.mesh.visible = false; G.lanterns++; sfx.pickup();
+    hud.toast(`🏮 Lentera Badai ${G.lanterns}/27 terkumpul! +75 skor`);
+    checkAchievements(G, hud.toast);
+  }
+}
 function updateWalk(dt) {
   const fwd = { x: -Math.sin(camera.yaw), z: -Math.cos(camera.yaw) };
   const right = { x: -fwd.z, z: fwd.x };
@@ -313,6 +324,7 @@ function updateWalk(dt) {
     if (Math.abs(player.y - ground) < 0.03) player.y = ground;
     player.grounded = true;
   }
+  collectLanterns(player.x, player.z, 3.2);
   // pickup
   for (const p of islandData.pickups) {
     if (p.taken) continue;
@@ -393,6 +405,7 @@ function updateSail(dt) {
     hud.toast('🆘 Lambung bocor! Nelayan menarikmu ke dermaga terdekat. Lambung ditambal seadanya (45).', 5);
     sfx.thunder();
   }
+  collectLanterns(boatState.x, boatState.z, 6.5);
   player.x = boatState.x; player.z = boatState.z;
   player.heading = boatState.heading;
   checkAchievements(G, hud.toast);
@@ -413,16 +426,16 @@ function objectiveInfo() {
     targetBearing = (Math.atan2(t.light.x - player.x, -(t.light.z - player.z)) * 180 / Math.PI + 360) % 360;
     if (aimingIndex === ti) {
       objective = `🔦 Arahkan beam ${t.name} ke penanda emas, tahan F!`;
-      questSub = `☑ Berlayar  ☐ Panjat  ☐ Beam ${G.litCount}/9 • minyak ${G.oil}`;
+      questSub = `☑ Berlayar  ☐ Panjat  ☐ Beam ${G.litCount}/9 • 🏮 ${G.lanterns}/27 • minyak ${G.oil}`;
     } else if (G.mode === 'sail') {
       objective = `⛵ Berlayar ke ${t.name} (${dist} m) — ikuti pita rute menyala`;
-      questSub = `Mercusuar ${G.litCount}/9 menyala • hindari karang dangkal`;
+      questSub = `Mercusuar ${G.litCount}/9 • 🏮 Lentera Badai ${G.lanterns}/27 di pita rute • hindari karang`;
     } else if (near.index === ti && near.dist < t.r * 1.25) {
       objective = `🧗 Panjat tangga spiral mercusuar ${t.name}!`;
-      questSub = `Mercusuar ${G.litCount}/9 menyala • bawa 1 minyak (punya ${G.oil})`;
+      questSub = `Mercusuar ${G.litCount}/9 • 🏮 ${G.lanterns}/27 • bawa 1 minyak (punya ${G.oil})`;
     } else {
-      objective = `⚓ Naik perahu di dermaga, berlayar ke ${t.name}`;
-      questSub = `☑ Berlayar  ☑ Panjat  ☐ Beam ${G.litCount}/9 • ${near.island.name}`;
+      objective = `⚓ Naik perahu, ikuti 27 Lentera Badai ke ${t.name}`;
+      questSub = `☑ Berlayar  ☑ Panjat  ☐ Beam ${G.litCount}/9 • 🏮 ${G.lanterns}/27 • ${near.island.name}`;
     }
   }
   const windDeg = ((Math.atan2(Math.sin(G.windAngle), -Math.cos(G.windAngle)) * 180 / Math.PI) + 360) % 360;
@@ -465,27 +478,27 @@ function stageShot(name) {
     // dengan beam amber diagonal kanan-atas, pasar dermaga + gerbang TANJUNG EMAS +
     // warga di tengah, rantai pulau ke horizon. Kamera rendah barat daya, FOV 54.
     G.lit[0] = true; G.litCount = 1;
-    G.oil = 2; G.shells = 7; G.pages = 1;
+    G.oil = 2; G.shells = 7; G.pages = 1; G.lanterns = 4;
     const dd = isl0.dockDir, side = { x: dd.z, z: -dd.x };
     const at = (along, s) => ({ x: isl0.dock.x + dd.x * along + side.x * s,
                                 z: isl0.dock.z + dd.z * along + side.z * s });
     const p = at(8, 0.6);
     player.x = p.x; player.z = p.z; player.y = DECK_Y;
     player.heading = -0.3; // badan ke rute, wajah 3/4 ke kamera (kepala diputar di loop)
-    keeper.group.scale.setScalar(1.6); // subjek besar kiri-depan ±40% tinggi frame
+    keeper.group.scale.setScalar(1.42); // subjek besar kiri-depan, pasar+perahu tetap terbaca
     boatState.x = 6; boatState.z = 40; // air selatan dekat rute, lebih dekat ke kamera
     boatState.heading = 2.4; boatState.speed = 6; G.windAngle = 0.6; // layar broadside ke kamera
-    boat.group.scale.setScalar(1.68); // ±23-26% lebar, lambung di atas panel controls
+    boat.group.scale.setScalar(1.5);
     npcPos.x = -27; npcPos.z = 20.5; // penjaga tua di pasar dermaga
     npc.group.position.set(npcPos.x, groundHeight(npcPos.x, npcPos.z), npcPos.z);
     lh.towers[0].beamAngle = 1.78; // beam ke timur = diagonal kanan-atas frame
     lh.towers[0].beamGroup.rotation.x = -0.13;
     cam.fov = 54; cam.updateProjectionMatrix();
     shotCamera = { // lebih dekat ke penjaga; papan dermaga kini kecil di latar kiri
-      pos: new THREE.Vector3(player.x - F.x * 9.5 + R.x * 2.8, 4.0,
-        player.z - F.z * 9.5 + R.z * 2.8),
-      look: new THREE.Vector3(player.x + F.x * 38 + R.x * 7, 7.0,
-        player.z + F.z * 38 + R.z * 7),
+      pos: new THREE.Vector3(player.x - F.x * 11 + R.x * 3.4, 5.2,
+        player.z - F.z * 11 + R.z * 3.4),
+      look: new THREE.Vector3(player.x + F.x * 40 + R.x * 8, 6.2,
+        player.z + F.z * 40 + R.z * 8),
     };
   } else if (name === 'beam') {
     // BEAM+MAP: penjaga kiri-depan menatap mercusuar, beam amber diagonal kanan,
@@ -500,7 +513,7 @@ function stageShot(name) {
     player.heading = -0.3; // wajah 3/4 ke kamera, bukan membelakangi
     keeper.group.scale.setScalar(1.45);
     moorBoat(isl0);
-    G.oil = 2; G.shells = 7; G.pages = 1;
+    G.oil = 2; G.shells = 7; G.pages = 1; G.lanterns = 7;
     cam.fov = 54; cam.updateProjectionMatrix();
     shotCamera = { // mercusuar kiri-tengah, beam di langit kiri, peta kanan-bawah
       pos: new THREE.Vector3(player.x - F.x * 9 + R.x * 2.6, 3.0,
@@ -516,8 +529,8 @@ function stageShot(name) {
     // SAIL: perahu besar kiri-depan di atas pita rute menyala, pulau tujuan
     // (Karang Layar, berlabel target) tengah-kanan, beam pulau menyala di belakang.
     G.lit[0] = G.lit[1] = true; G.litCount = 2;
-    G.mode = 'sail'; G.oil = 2; G.shells = 11; G.pages = 2;
-    boatState.x = 226; boatState.z = -95; // di segmen rute lepas pantai Pulau Sirih -> dermaga Karang Layar
+    G.mode = 'sail'; G.oil = 2; G.shells = 11; G.pages = 2; G.lanterns = 9;
+    boatState.x = 226; boatState.z = -108; // di segmen rute lepas pantai Pulau Sirih -> dermaga Karang Layar
     boatState.heading = Math.atan2(266 - 226, -140 + 95);
     boatState.speed = 9; G.windAngle = 0.4;
     boat.group.scale.setScalar(1.12);
@@ -532,14 +545,14 @@ function stageShot(name) {
     };
   } else if (name === 'walk') {
     // WALK: penjaga memanjat tangga spiral, desa+pasar padat dan laut di belakang bawah.
-    G.oil = 1; G.shells = 4;
+    G.oil = 1; G.shells = 4; G.lanterns = 2;
     const t = lh.towers[0];
     const prog = 0.6, ang = t.startAng + prog * t.totalAng, r = 3.45 - prog * 0.35;
     player.x = isl0.light.x + Math.sin(ang) * r;
     player.z = isl0.light.z + Math.cos(ang) * r;
     player.y = t.baseY + 1.1 + prog * (t.galleryY - t.baseY - 1.1);
     player.heading = ang + Math.PI / 2;
-    keeper.group.scale.setScalar(1.12);
+    keeper.group.scale.setScalar(1.02);
     moorBoat(isl0);
     cam.fov = 54; cam.updateProjectionMatrix();
     shotCamera = {
@@ -594,7 +607,7 @@ function frame() {
     const bob = animateKeeper(keeper, G.mode === 'walk' ? player.speed : 0, dt, elapsed, player.grounded);
     if (SHOT === 'cover' || SHOT === 'beam') { keeper.armR.rotation.x = -0.95; keeper.armL.rotation.x = 0.18;
       keeper.head.rotation.y = -0.18; // wajah 3/4 ke kamera
-      keeper.lanternGlow.material.opacity = 0.9; keeper.lanternGlow.scale.set(2.7, 2.7, 1); } // lentera diangkat, menyala jelas
+      keeper.lanternGlow.material.opacity = 0.5; keeper.lanternGlow.scale.set(2.1, 2.1, 1); } // lentera diangkat, menyala jelas
     keeper.group.position.set(player.x, player.y + bob, player.z);
     keeper.group.rotation.y = player.heading;
   }
@@ -721,7 +734,7 @@ window.__game = {
     keys: [...keys], heading: boatState.heading, wind: G.windAngle }),
   G: () => G, player, boatState, towers: lh.towers, islands: ISLANDS,
   start: () => startGame(),
-  mode: () => G.mode, litCount: () => G.litCount, aiming: () => aimingIndex,
+  mode: () => G.mode, litCount: () => G.litCount, aiming: () => aimingIndex, lanterns: islandData.lanterns,
   teleport: (x, z) => { player.x = x; player.z = z; player.y = groundAt(x, z, 60); },
   setPlayerY: (y) => { player.y = y; },
   groundAt, renderer,

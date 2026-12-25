@@ -29,9 +29,9 @@ export function buildKeeper(opts = {}) {
   const torso = part(new THREE.CylinderGeometry(0.27, 0.33, 0.78, 12), jacket, 0, 1.3, 0);
   torso.scale.z = 0.78; g.add(torso);
   const vest = part(new THREE.CylinderGeometry(0.29, 0.34, 0.42, 12, 1, true),
-    M(opts.vest ?? 0xe06a1e, 0.85), 0, 1.36, 0);
+    M(opts.vest ?? 0xb84314, 0.85), 0, 1.36, 0);
   vest.scale.z = 0.8; g.add(vest);
-  const collar = part(new THREE.TorusGeometry(0.17, 0.055, 8, 14), M(0xf2c14e, 0.9), 0, 1.68, 0);
+  const collar = part(new THREE.TorusGeometry(0.16, 0.045, 8, 14), M(0xd9a83c, 0.9), 0, 1.68, 0);
   collar.rotation.x = Math.PI / 2; g.add(collar); // syal/kerah kuning terbaca dari jauh
   for (let i = 0; i < 3; i++)
     g.add(part(new THREE.SphereGeometry(0.032, 8, 7),
@@ -65,6 +65,8 @@ export function buildKeeper(opts = {}) {
   const handle = part(new THREE.TorusGeometry(0.13, 0.025, 6, 12, Math.PI),
     M(0x3a3f4a, 0.6, { metalness: 0.5 }), 0, 0.34, 0);
   lantern.add(handle);
+  for (let k = 0; k < 4; k++) lantern.add(part(new THREE.BoxGeometry(0.035, 0.4, 0.035),
+    M(0x3a3f4a, 0.6, { metalness: 0.5 }), Math.sin(k * 1.57) * 0.18, 0, Math.cos(k * 1.57) * 0.18));
   const lanternGlow = glowSprite(0xffc46b, 2.5); lantern.add(lanternGlow);
   const lanternLight = new THREE.PointLight(0xffb52e, 1.15, 15, 1.6);
   lantern.add(lanternLight);

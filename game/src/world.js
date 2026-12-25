@@ -6,9 +6,9 @@ export const SUN_DIR = new THREE.Vector3(-0.62, 0.34, 0.42).normalize(); // mata
 
 export function buildWorld(scene) {
   scene.fog = new THREE.Fog(0xbdd6ea, 340, 1650); // kabut biru lembut tipis, warna dunia tetap jenuh
-  const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x6f9e5d, 0.52);
+  const hemi = new THREE.HemisphereLight(0xd8e9f2, 0x6b9663, 0.44);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe8c4, 0.98);
+  const sun = new THREE.DirectionalLight(0xffe9c9, 0.82);
   sun.position.copy(SUN_DIR).multiplyScalar(160);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -33,13 +33,13 @@ export function buildWorld(scene) {
       'varying vec3 vDir; uniform vec3 sunDir; uniform float storm;',
       'void main(){',
       ' float h = clamp(vDir.y, -0.08, 1.0);',
-      ' vec3 horizon = mix(vec3(0.95,0.76,0.55), vec3(0.45,0.42,0.48), storm);',
-      ' vec3 mid = mix(vec3(0.52,0.72,0.94), vec3(0.38,0.36,0.44), storm);',
-      ' vec3 zenith = mix(vec3(0.14,0.42,0.85), vec3(0.22,0.26,0.38), storm);',
+      ' vec3 horizon = mix(vec3(0.92,0.78,0.62), vec3(0.45,0.42,0.48), storm);',
+      ' vec3 mid = mix(vec3(0.58,0.74,0.9), vec3(0.38,0.36,0.44), storm);',
+      ' vec3 zenith = mix(vec3(0.3,0.55,0.82), vec3(0.22,0.26,0.38), storm);',
       ' vec3 col = mix(horizon, mid, smoothstep(0.0,0.34,h));',
       ' col = mix(col, zenith, smoothstep(0.22,0.78,h));',
       ' float s = max(dot(normalize(vDir), sunDir), 0.0);',
-      ' col += vec3(1.0,0.72,0.38) * pow(s, 9.0) * 0.11 * (1.0-storm*0.85);',
+      ' col += vec3(1.0,0.78,0.52) * pow(s, 9.0) * 0.06 * (1.0-storm*0.85);',
       ' col += vec3(1.0,0.88,0.62) * smoothstep(0.9993,0.9997,s) * 1.5 * (1.0-storm);',
       ' gl_FragColor = vec4(col, 1.0); }',
     ].join('\n'),
@@ -48,9 +48,23 @@ export function buildWorld(scene) {
   scene.add(sky);
 
   // air laut: material standar + lapisan kilau bergerak
+  const waveTex = (() => { // tekstur gelombang prosedural: air tidak lagi bidang datar
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); g.fillStyle = '#2e7ea6'; g.fillRect(0, 0, 256, 256);
+    const rng = seededRandom(123);
+    for (let i = 0; i < 240; i++) {
+      g.strokeStyle = `rgba(${150 + rng() * 70},${210 + rng() * 30},245,${0.06 + rng() * 0.16})`;
+      g.lineWidth = 1 + rng() * 2; g.beginPath();
+      const x = rng() * 256, y = rng() * 256, w = 14 + rng() * 42;
+      g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 3 - rng() * 4, x + w, y); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(64, 48); t.encoding = THREE.sRGBEncoding;
+    return t;
+  })();
   const water = new THREE.Mesh(new THREE.PlaneGeometry(3200, 2400, 1, 1),
-    new THREE.MeshStandardMaterial({ color: 0x0d65a8, roughness: 0.3, metalness: 0.08,
-      transparent: true, opacity: 0.97 }));
+    new THREE.MeshStandardMaterial({ map: waveTex, color: 0xe2f0f5, roughness: 0.42, metalness: 0.06,
+      transparent: true, opacity: 0.98 }));
   water.rotation.x = -Math.PI / 2; water.position.set(620, 0, -370);
   water.receiveShadow = true;
   scene.add(water);
@@ -67,13 +81,13 @@ export function buildWorld(scene) {
     return t;
   })();
   const sparkle = new THREE.Mesh(new THREE.PlaneGeometry(3200, 2400),
-    new THREE.MeshBasicMaterial({ map: sparkleTex, transparent: true, opacity: 0.18,
+    new THREE.MeshBasicMaterial({ map: sparkleTex, transparent: true, opacity: 0.055,
       blending: THREE.AdditiveBlending, depthWrite: false }));
   sparkle.rotation.x = -Math.PI / 2; sparkle.position.set(620, 0.07, -370);
   scene.add(sparkle);
   // jalur pantulan matahari di air
-  const sunPath = new THREE.Mesh(new THREE.PlaneGeometry(110, 1100),
-    new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.10,
+  const sunPath = new THREE.Mesh(new THREE.PlaneGeometry(38, 1100),
+    new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.018,
       blending: THREE.AdditiveBlending, depthWrite: false }));
   sunPath.rotation.x = -Math.PI / 2;
   sunPath.rotation.z = Math.atan2(SUN_DIR.x, SUN_DIR.z);
@@ -192,10 +206,10 @@ export function applyStorm(scene, world, level, cameraPos, dt, time) {
   world.skyUniforms.storm.value = s * 0.92;
   scene.fog.color.setRGB(lerp(0.74, 0.32, s), lerp(0.84, 0.33, s), lerp(0.92, 0.42, s));
   scene.fog.far = lerp(1650, 650, s);
-  world.sun.intensity = lerp(0.98, 0.5, s);
-  world.hemi.intensity = lerp(0.52, 0.3, s);
-  world.water.material.color.setHex(0x0d65a8).lerp(new THREE.Color(0x33566e), s);
-  world.sunPath.material.opacity = 0.10 * (1 - s);
+  world.sun.intensity = lerp(0.82, 0.42, s);
+  world.hemi.intensity = lerp(0.44, 0.27, s);
+  world.water.material.color.setHex(0xe2f0f5).lerp(new THREE.Color(0x5d7d94), s);
+  world.sunPath.material.opacity = 0.018 * (1 - s);
   world.stormWall.position.set(lerp(-1500, -420, s), 0, lerp(900, 300, s));
   world.rain.material.opacity = clamp((s - 0.62) * 2.2, 0, 0.75);
   if (world.rain.material.opacity > 0) {

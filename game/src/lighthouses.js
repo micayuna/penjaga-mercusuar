@@ -219,13 +219,13 @@ export function updateLighthouses(lh, lit, aimingIndex, time, dt, playerPos) {
     if (isLit) t.beamAngle += dt * 0.32; // beam menyala berputar otomatis
     t.beamGroup.rotation.y = t.beamAngle;
     t.beamGroup.visible = isLit || aiming;
-    t.coneMat.opacity = isLit || aiming ? 0.95 : 0;
+    t.coneMat.opacity = isLit || aiming ? 0.48 : 0;
     t.coneMatB.opacity = t.coneMat.opacity * 0.55;
-    t.coreMat.opacity = isLit || aiming ? 0.9 : 0;
+    t.coreMat.opacity = isLit || aiming ? 0.55 : 0;
     t.coreMatB.opacity = t.coreMat.opacity * 0.5;
-    t.lampMat.emissiveIntensity = isLit ? 3.0 : aiming ? 1.8 : 0.25;
+    t.lampMat.emissiveIntensity = isLit ? 2.1 : aiming ? 1.4 : 0.25;
     t.lampCore.visible = isLit || aiming;
-    t.glow.material.opacity = isLit ? 0.7 : aiming ? 0.6 : 0.2;
+    t.glow.material.opacity = isLit ? 0.42 : aiming ? 0.38 : 0.16;
     const gs = isLit ? 9 + Math.sin(time * 2 + i) * 0.8 : 5.5;
     t.glow.scale.set(gs, gs, 1);
     t.marker.visible = aiming && !isLit;

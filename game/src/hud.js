@@ -60,6 +60,7 @@ export function drawMap(canvas, G, player, boat, targetIndex, big) {
     g.lineTo(P.x(t.light.x), P.y(t.light.z)); g.stroke();
   }
   g.setLineDash([]);
+  const mapLabels = [];
   // pulau + ikon mercusuar
   ISLANDS.forEach((isl, i) => {
     const x = P.x(isl.x), y = P.y(isl.z), r = Math.max(isl.r * P.s, big ? 17 : 10);
@@ -88,15 +89,15 @@ export function drawMap(canvas, G, player, boat, targetIndex, big) {
     g.strokeStyle = i === targetIndex ? '#ffffff' : 'rgba(24,32,52,.7)';
     g.lineWidth = i === targetIndex ? 2.6 : 1.2;
     g.beginPath(); g.arc(lx, ly, big ? 17 : 11, 0, 7); g.stroke();
-    if (big) {
-      g.font = 'bold 18px Georgia'; g.textAlign = 'center';
-      g.fillStyle = 'rgba(20,26,44,.75)';
-      const label = `${i + 1}. ${isl.name}`;
-      const twd = g.measureText(label).width + 16;
-      g.fillRect(x - twd / 2, y + r + 4, twd, 25);
-      g.fillStyle = '#ffe9bd'; g.fillText(label, x, y + r + 22);
-    }
+    if (big) mapLabels.push({ x: x + (i % 2 ? 26 : -26), y: y + (i % 2 ? -r - 29 : r + 4),
+      label: `${i + 1}. ${isl.name}` });
   });
+  g.font = 'bold 17px Georgia'; g.textAlign = 'center';
+  for (const L of mapLabels) {
+    const twd = g.measureText(L.label).width + 14;
+    g.fillStyle = 'rgba(20,26,44,.82)'; g.fillRect(L.x - twd / 2, L.y, twd, 24);
+    g.fillStyle = '#ffe9bd'; g.fillText(L.label, L.x, L.y + 17);
+  }
   // perahu
   const bx = P.x(boat.x), by = P.y(boat.z);
   g.save(); g.translate(bx, by); g.rotate(boat.heading);
@@ -173,6 +174,7 @@ export function createHUD() {
       $('oil').textContent = G.oil;
       $('shells').textContent = G.shells;
       $('pages').textContent = `${G.pages}/9`;
+      $('lanterns').textContent = `${G.lanterns || 0}/27`;
       $('score').textContent = G.score;
       $('wind').textContent = info.windText;
       $('target').textContent = info.targetText;
@@ -180,30 +182,30 @@ export function createHUD() {
       if (info.bigMapOpen) drawMap($('bigmapcv'), G, info.player, info.boat, info.targetIndex, true);
       // kompas strip
       const cv = $('compasscv'), g = cv.getContext('2d');
-      g.clearRect(0, 0, 380, 40);
+      g.clearRect(0, 0, 320, 34);
       const heading = info.headingDeg;
       const labels = { 0: 'U', 45: 'TL', 90: 'T', 135: 'TG', 180: 'S', 225: 'BD', 270: 'B', 315: 'BL' };
       g.textAlign = 'center';
       for (let d = -70; d <= 70; d += 5) {
         const deg = ((Math.round((heading + d) / 5) * 5) % 360 + 360) % 360;
-        const x = 190 + d * 2.55;
-        if (deg % 45 === 0) {
+        const x = 160 + d * 2.15;
+        if (deg % 45 === 0 && x > 20 && x < 300) {
           g.fillStyle = deg === 0 ? '#ffb52e' : '#ffe9bd';
-          g.font = 'bold 20px Georgia';
-          g.fillText(labels[deg], x, 25);
+          g.font = 'bold 17px Georgia';
+          g.fillText(labels[deg], x, 22);
         } else if (deg % 15 === 0) {
-          g.fillStyle = 'rgba(255,233,189,.85)'; g.fillRect(x - 1, 13, 2.5, 12);
+          g.fillStyle = 'rgba(255,233,189,.85)'; g.fillRect(x - 1, 11, 2.5, 10);
         }
       }
       if (info.targetBearingDeg !== null) {
         let rel = ((info.targetBearingDeg - heading + 540) % 360) - 180;
         if (Math.abs(rel) < 72) {
-          const x = 190 + rel * 2.55;
+          const x = 160 + rel * 2.15;
           g.fillStyle = '#ffb52e';
-          g.beginPath(); g.moveTo(x, 29); g.lineTo(x - 7, 39); g.lineTo(x + 7, 39); g.fill();
+          g.beginPath(); g.moveTo(x, 25); g.lineTo(x - 6, 33); g.lineTo(x + 6, 33); g.fill();
         }
       }
-      g.fillStyle = '#fff'; g.fillRect(189, 1, 2.5, 9);
+      g.fillStyle = '#fff'; g.fillRect(159, 1, 2.5, 8);
     },
   };
   return hud;

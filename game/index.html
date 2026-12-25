@@ -11,9 +11,10 @@
   #scene{position:fixed;inset:0;display:block}
   .panel{background:linear-gradient(160deg,rgba(20,30,52,.9),rgba(52,34,38,.86));border:1.5px solid rgba(255,214,150,.75);
     border-radius:12px;box-shadow:0 4px 18px rgba(40,16,0,.4);backdrop-filter:blur(3px)}
-  #quest{position:fixed;top:10px;left:10px;padding:9px 13px 10px;width:368px;z-index:5}
-  #quest h1{font-family:Georgia,"Times New Roman",serif;font-size:18px;letter-spacing:1.3px;color:#ffd98f;text-shadow:0 2px 6px #0009;white-space:nowrap}
-  #quest .obj{font-size:15px;font-weight:700;line-height:1.35;margin-top:3px}
+  #quest{position:fixed;top:8px;left:8px;padding:8px 11px 9px;width:332px;z-index:5}
+  #quest h1{font-family:Georgia,"Times New Roman",serif;font-size:16.5px;letter-spacing:1.3px;color:#ffd98f;text-shadow:0 2px 6px #0009;white-space:nowrap}
+  #quest .mech{font-size:11px;white-space:nowrap;font-weight:900;letter-spacing:.7px;color:#ffcf6b;margin-top:2px}
+  #quest .obj{font-size:14px;font-weight:700;line-height:1.35;margin-top:3px}
   #quest .sub{font-size:12.5px;color:#ffe3b3;margin-top:3px}
   #dots{display:flex;gap:5px;margin-top:8px;align-items:center}
   .dot{width:17px;height:17px;border-radius:50%;border:2px solid #ffd98f;background:#3a4358;display:grid;place-items:center;font-size:11px}
@@ -22,20 +23,20 @@
   #stormlabel{font-size:13.5px;font-weight:800;letter-spacing:.6px;color:#ffd9c2;display:flex;justify-content:space-between}
   #stormbar{height:10px;border-radius:5px;background:#20293d;border:1px solid #ffffff55;overflow:hidden;margin-top:3px}
   #stormfill{height:100%;width:0%;background:linear-gradient(90deg,#ffb52e,#ff7a3c,#c93b4e);transition:width .5s}
-  #compass{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:380px;height:40px;z-index:5;overflow:hidden;padding:0}
+  #compass{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:320px;height:34px;z-index:5;overflow:hidden;padding:0}
   #compass canvas{display:block}
-  #mapbox{position:fixed;top:10px;right:10px;padding:6px;z-index:5;text-align:center}
-  #minimap{display:block;border-radius:8px;width:164px;height:164px}
+  #mapbox{position:fixed;top:8px;right:8px;padding:6px;z-index:5;text-align:center}
+  #minimap{display:block;border-radius:8px;width:138px;height:138px}
   #mapbox .cap{font-size:12.5px;font-weight:800;letter-spacing:.8px;color:#ffd98f;margin-top:4px}
-  #status{position:fixed;left:10px;bottom:10px;padding:8px 12px;z-index:5;width:274px}
-  .row{display:flex;align-items:center;gap:7px;font-size:14.5px;font-weight:600;margin:3px 0;white-space:nowrap}
+  #status{position:fixed;left:8px;bottom:8px;padding:7px 10px;z-index:5;width:252px}
+  .row{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;margin:3px 0;white-space:nowrap}
   .bar{flex:1;height:10px;border-radius:5px;background:#20293d;border:1px solid #ffffff55;overflow:hidden}
   .bar>i{display:block;height:100%}
   #staminafill{background:linear-gradient(90deg,#7ee08a,#2fae5f)}
   #hullfill{background:linear-gradient(90deg,#ffd98f,#e07b39)}
-  #controls{position:fixed;right:10px;bottom:10px;padding:8px 12px;z-index:5;font-size:12.5px;line-height:1.55;text-align:right}
+  #controls{position:fixed;right:8px;bottom:8px;padding:7px 10px;z-index:5;font-size:11.5px;line-height:1.55;text-align:right}
   #controls b{color:#ffd98f}
-  #target{font-size:17px;font-weight:800;color:#ffe9bd}
+  #target{font-size:15.5px;font-weight:800;color:#ffe9bd}
   #prompt{position:fixed;left:50%;bottom:19%;transform:translateX(-50%);padding:9px 20px;font-size:17px;font-weight:700;z-index:6;display:none}
   #prompt b{color:#ffd98f}
   #toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);padding:11px 24px;font-size:18px;font-weight:800;z-index:7;
@@ -65,7 +66,7 @@
   .btn.ghost{background:rgba(30,38,60,.85);color:#ffe3b3}
   .diff{display:inline-block;margin:4px;padding:9px 18px;border-radius:10px;border:2px solid #ffd98f88;cursor:pointer;font-weight:700;font-size:15px;background:rgba(30,38,60,.7)}
   .diff.sel{background:#ffb52e;color:#4a2a00;border-color:#fff0c8}
-  #mute{position:fixed;top:216px;right:10px;z-index:6;padding:7px 13px;font-size:14px;font-weight:700;cursor:pointer;color:#ffe3b3}
+  #mute{position:fixed;top:184px;right:8px;z-index:6;padding:7px 13px;font-size:14px;font-weight:700;cursor:pointer;color:#ffe3b3}
   #vignette{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,transparent 62%,rgba(60,20,10,.28) 100%)}
   #flash{position:fixed;inset:0;pointer-events:none;z-index:4;background:#fff;opacity:0}
   .hidden{display:none!important}
@@ -77,6 +78,7 @@
 
 <div id="quest" class="panel">
   <h1>SEMBILAN CAHAYA TERAKHIR</h1>
+  <div class="mech">9 MERCUSUAR • 27 LENTERA • 9 DERMAGA</div>
   <div class="obj" id="objective">Nyalakan 9 mercusuar sebelum badai menutup rute!</div>
   <div class="sub" id="questsub">☑ Berlayar antar pulau &nbsp;☑ Panjat menara &nbsp;☐ Arahkan beam 1/9</div>
   <div id="dots"></div>
@@ -86,7 +88,7 @@
   </div>
 </div>
 
-<div id="compass" class="panel"><canvas id="compasscv" width="380" height="40"></canvas></div>
+<div id="compass" class="panel"><canvas id="compasscv" width="320" height="34"></canvas></div>
 
 <div id="mapbox" class="panel">
   <canvas id="minimap" width="196" height="196"></canvas>
@@ -97,8 +99,8 @@
 <div id="status" class="panel">
   <div class="row"><span>🏃 Stamina</span><div class="bar"><i id="staminafill" style="width:100%"></i></div></div>
   <div class="row" id="hullrow"><span>⛵ Lambung</span><div class="bar"><i id="hullfill" style="width:100%"></i></div><span id="hullnum">100</span></div>
-  <div class="row" style="font-size:13px"><span>🛢 Minyak</span><b id="oil">1</b><span>🐚 Kerang</span><b id="shells">0</b><span>📖 Logbook</span><b id="pages">0/9</b></div>
-  <div class="row"><span>⭐ Skor</span><b id="score">0</b><span id="wind"></span></div>
+  <div class="row" style="font-size:13px"><span>🛢 Minyak</span><b id="oil">1</b><span>🏮 Lentera</span><b id="lanterns">0/27</b><span>🐚</span><b id="shells">0</b></div>
+  <div class="row"><span>⭐ Skor</span><b id="score">0</b><span>📖</span><b id="pages">0/9</b><span id="wind"></span></div>
 </div>
 
 <div id="controls" class="panel">
@@ -129,7 +131,7 @@
   <h1>SEMBILAN CAHAYA<br>TERAKHIR</h1>
   <p>Senja keemasan di rantai 9 pulau. Badai besar mendekat dari barat daya dan rute pelayaran akan tertutup.
      Berlayarlah antar pulau, panjat tiap menara, arahkan <b>beam</b> ke penanda emas, dan nyalakan
-     <b>9 mercusuar</b> sebelum badai tiba.</p>
+     <b>9 mercusuar</b> dan kumpulkan <b>27 Lentera Badai</b> di pita rute sebelum badai tiba.</p>
   <div>
     <span class="diff" data-diff="santai">🌅 Santai • 18 mnt</span>
     <span class="diff sel" data-diff="normal">⛵ Normal • 12 mnt</span>
