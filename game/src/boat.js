@@ -5,7 +5,6 @@ import { clamp } from './quests.js';
 const M = (color, rough = 0.85, extra = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.03, ...extra });
 
-// lambung dari penampang melintang yang di-loft dari buritan ke haluan (+Z = haluan)
 function hullGeometry() {
   const sections = [ // [z, lebar, kedalaman, tinggi dek]
     [-3.4, 0.95, 0.55, 0.95], [-2.4, 1.25, 0.85, 0.9], [-0.8, 1.4, 1.0, 0.88],
@@ -41,7 +40,6 @@ function sailTexture() {
   g.fillStyle = '#1f7a7d'; g.fillRect(0, 148, 256, 10);
   g.strokeStyle = 'rgba(150,120,80,.45)'; g.lineWidth = 2;
   for (let y = 32; y < 256; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
-  // lambang mercusuar BESAR di layar (terbaca dari jauh)
   g.fillStyle = '#c0392b'; g.fillRect(100, 62, 56, 30); g.fillRect(100, 122, 56, 30);
   g.fillStyle = '#fff8ea'; g.fillRect(100, 92, 56, 30);
   g.fillStyle = '#26303e'; g.beginPath(); g.moveTo(90, 62); g.lineTo(128, 30); g.lineTo(166, 62); g.fill();
@@ -85,9 +83,10 @@ export function buildBoat(scene) {
   stripe.scale.set(1.015, 0.32, 1.005); stripe.position.y = 0.62; g.add(stripe);
   const stripe2 = new THREE.Mesh(hullGeometry(), M(0x1f7a7d, 0.8));
   stripe2.scale.set(1.018, 0.14, 1.006); stripe2.position.y = 0.86; g.add(stripe2);
+  const gunwale=new THREE.Mesh(new THREE.TorusGeometry(1.28,.09,7,28),MAT.woodDark);gunwale.rotation.x=Math.PI/2;gunwale.scale.set(1,2.55,1);gunwale.position.set(0,1.02,-.1);g.add(gunwale);
+  const foam=new THREE.Mesh(new THREE.TorusGeometry(1.55,.16,6,30),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.16,depthWrite:false}));foam.rotation.x=Math.PI/2;foam.scale.set(1,2.45,1);foam.position.y=-.48;g.add(foam);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.12, 6.4), MAT.plank);
   deck.position.set(0, 0.86, -0.2); deck.castShadow = true; deck.receiveShadow = true; g.add(deck);
-  // pagar haluan + tiang bendera
   for (const sx of [-1, 1]) {
     const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3.4, 6), MAT.woodDark);
     rail.position.set(sx * 1.12, 1.35, 0.9); rail.rotation.x = Math.PI / 2; rail.rotation.y = sx * 0.1;
@@ -109,7 +108,9 @@ export function buildBoat(scene) {
   crate.position.set(-0.65, 1.32, 1.9); crate.rotation.y = 0.4; crate.castShadow = true; g.add(crate);
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.85, 10), MAT.woodDark);
   barrel.position.set(0.7, 1.35, 2.0); barrel.castShadow = true; g.add(barrel);
-  // kemudi + lentera buritan
+  for(const [x,z,c] of [[-.72,.75,0xe07b39],[.72,.65,0x7fb069],[-.62,-.15,0xf2c14e]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.3,.36,.5,9),MAT.wood);b.position.set(x,1.17,z);b.castShadow=true;g.add(b);const f=new THREE.Mesh(new THREE.SphereGeometry(.25,9,7),M(c,.75));f.scale.y=.6;f.position.set(x,1.46,z);g.add(f)}
+  for(const sx of[-1,1]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.15,9,7),MAT.lampGlow);lamp.position.set(sx*1.05,1.65,2.65);g.add(lamp);const gl=glowSprite(0xffc46b,1.7);gl.position.copy(lamp.position);g.add(gl)}
+  const net=new THREE.Mesh(new THREE.TorusGeometry(.55,.16,7,16),M(0x6b7f5e,1));net.rotation.x=Math.PI/2;net.position.set(.62,1.02,-.55);g.add(net);
   const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 8, 18), MAT.woodDark);
   wheel.position.set(0, 1.55, -2.95); wheel.castShadow = true; g.add(wheel);
   for (let i = 0; i < 4; i++) {
@@ -122,7 +123,6 @@ export function buildBoat(scene) {
   const sternPost = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.3, 6), MAT.woodDark);
   sternPost.position.set(0, 1.5, -3.35); g.add(sternPost);
 
-  // tiang + boom + layar utama (berputar mengikuti angin)
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 8.6, 9), MAT.woodDark);
   mast.position.set(0, 5.1, 0.55); mast.castShadow = true; g.add(mast);
   const crow = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.5, 9), MAT.wood);
@@ -146,7 +146,6 @@ export function buildBoat(scene) {
   jib.rotation.y = -Math.PI / 2;
   jib.position.set(0, 1.7, 0.62);
   g.add(jib);
-  // tali-temali sederhana
   const ropeMat = new THREE.LineBasicMaterial({ color: 0x4a3a28, transparent: true, opacity: 0.8 });
   const rope = (a, b) => {
     const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b)]);
@@ -156,7 +155,6 @@ export function buildBoat(scene) {
   rope([0, 9.3, 0.55], [0, 1.6, -3.3]);
   rope([0, 8.6, 0.55], [1.25, 1.1, 0.2]);
   rope([0, 8.6, 0.55], [-1.25, 1.1, 0.2]);
-  // bunting warna-warni di tali tiang -> haluan & buritan
   const buntColors = [0xc94f3d, 0xf2c14e, 0x1f7a7d, 0x3a7ca5];
   for (const [ey, ez] of [[1.5, 3.55], [1.6, -3.3]]) {
     for (let i = 1; i < 7; i++) {
@@ -171,7 +169,6 @@ export function buildBoat(scene) {
 
   scene.add(g);
 
-  // wake: kolam strip buih memudar di belakang perahu
   const wakePool = [];
   for (let i = 0; i < 42; i++) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.4),
@@ -188,7 +185,6 @@ export function buildBoat(scene) {
   return { group: g, boomGroup, mainSail, jib, flag, wheel, wakePool, bowFoam, wakeTimer: 0 };
 }
 
-// visual perahu: boom mengikuti angin relatif, wake, buih haluan, bendera berkibar
 export function updateBoatVisual(boat, state, dt, time) {
   const relWind = state.windAngle - state.heading;
   const boomTarget = clamp(Math.sin(relWind) * 0.85, -0.95, 0.95) * (state.speed > 0.4 ? 1 : 0.35);

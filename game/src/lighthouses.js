@@ -13,7 +13,9 @@ function towerTexture() {
   bands.forEach((col, i) => { g.fillStyle = col; g.fillRect(0, i * 86, 256, 86); });
   g.fillStyle = 'rgba(90,60,40,.18)';
   for (let i = 0; i < 260; i++) g.fillRect(Math.random() * 256, Math.random() * 512, 3, 9);
-  // jendela kecil menyala di tiap band putih
+  g.strokeStyle='rgba(70,45,35,.28)';g.lineWidth=2;
+  for(let y=0;y<=512;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();for(let x=(y/32%2)*32;x<256;x+=64){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+32);g.stroke()}}
+  g.fillStyle='rgba(255,255,255,.16)';for(let i=0;i<180;i++)g.fillRect(Math.random()*256,Math.random()*512,8,2);
   for (const y of [118, 290, 462]) for (const x of [52, 180]) {
     g.fillStyle = '#3a3f4a'; g.fillRect(x - 13, y - 20, 26, 40);
     g.fillStyle = '#ffc46b'; g.fillRect(x - 9, y - 16, 18, 32);
@@ -58,21 +60,22 @@ export function buildLighthouses(scene) {
     const baseY = terrainHeight(isl.light.x, isl.light.z);
     const g = new THREE.Group();
     g.position.set(isl.light.x, baseY, isl.light.z);
-    // fondasi batu + badan menara belang
     const found = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.9, 1.6, 14), MAT.stone);
     found.position.y = 0.5; found.castShadow = true; found.receiveShadow = true; g.add(found);
     const body = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 2.75, TOWER_H, 20),
       new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82 }));
     body.position.y = TOWER_H / 2 + 0.8;
     body.castShadow = true; body.receiveShadow = true; g.add(body);
-    // pintu menghadap dermaga + lampu pintu
+    for(let i=1;i<6;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(2.75-i*.13,.09,7,28),MAT.stone);ring.rotation.x=Math.PI/2;ring.position.y=.8+i*TOWER_H/6;ring.castShadow=true;g.add(ring)}
+    const plinth=new THREE.Mesh(new THREE.CylinderGeometry(3.25,3.75,.65,18),MAT.stone);plinth.position.y=1.28;plinth.castShadow=true;plinth.receiveShadow=true;g.add(plinth);
     const doorAng = Math.atan2(isl.dockDir.x, isl.dockDir.z);
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.3, 0.18), MAT.woodDark);
     door.position.set(Math.sin(doorAng) * 2.72, 1.95, Math.cos(doorAng) * 2.72);
     door.rotation.y = doorAng; g.add(door);
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(1.45,2.6,.12),MAT.stone);frame.position.set(Math.sin(doorAng)*2.66,1.95,Math.cos(doorAng)*2.66);frame.rotation.y=doorAng;g.add(frame);door.position.multiplyScalar(1.025);
+    const step=new THREE.Mesh(new THREE.BoxGeometry(1.7,.28,.9),MAT.stone);step.position.set(Math.sin(doorAng)*3.25,.72,Math.cos(doorAng)*3.25);step.rotation.y=doorAng;g.add(step);
     const doorLamp = glowSprite(0xffc46b, 2.6);
     doorLamp.position.set(Math.sin(doorAng) * 3.1, 3.5, Math.cos(doorAng) * 3.1); g.add(doorLamp);
-    // galeri: lantai, pagar, ruang lampu kaca, atap
     const galleryY = TOWER_H + 0.8;
     const gallery = new THREE.Mesh(new THREE.CylinderGeometry(3.35, 2.6, 0.55, 20), MAT.stone);
     gallery.position.y = galleryY; gallery.castShadow = true; gallery.receiveShadow = true; g.add(gallery);
@@ -88,8 +91,8 @@ export function buildLighthouses(scene) {
       emissive: 0xffb52e, emissiveIntensity: 0.25, transparent: true, opacity: 0.94 });
     const lampRoom = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 2.1, 12), lampMat);
     lampRoom.position.y = galleryY + 1.35; g.add(lampRoom);
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * Math.PI * 2;
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2;
       const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.1, 0.12), rail.material);
       mullion.position.set(Math.sin(a) * 1.36, galleryY + 1.35, Math.cos(a) * 1.36); g.add(mullion);
     }
@@ -104,7 +107,6 @@ export function buildLighthouses(scene) {
     const glow = glowSprite(0xffd98f, 7);
     glow.position.y = galleryY + 1.35; glow.material.opacity = 0.25; g.add(glow);
 
-    // beam dua arah: halo amber lebar + inti terang sempit (terbaca melawan langit terang)
     const beamGroup = new THREE.Group();
     beamGroup.position.y = galleryY + 1.35;
     const coneMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xff8c1a, transparent: true,
@@ -130,9 +132,6 @@ export function buildLighthouses(scene) {
     g.add(beamGroup);
     scene.add(g);
 
-    // tangga spiral luar NYAMBUNG PENUH (v6, koreksi BOS: dulu anak tangga melayang/putus):
-    // 104 anak tangga tebal bertumpuk (rise 0,16 < tebal 0,34), stringer heliks di bawah
-    // tepi luar+inner, handrail heliks utuh di atas tiang, ujung atas rata lantai galeri.
     const startAng = doorAng;
     const totalAng = RAMP_TURNS * Math.PI * 2;
     const steps = 104;
@@ -160,7 +159,6 @@ export function buildLighthouses(scene) {
     helix(stringerOut, 0.13, MAT.woodDark);   // balok penyangga bawah tepi luar
     helix(stringerIn, 0.11, MAT.woodDark);    // balok penyangga bawah tepi dalam
 
-    // penanda emas di laut: arah beam yang benar
     const marker = new THREE.Group();
     const mx = isl.light.x + isl.nextDir.x * 98, mz = isl.light.z + isl.nextDir.z * 98;
     marker.position.set(mx, 0, mz);
@@ -202,13 +200,11 @@ export function buildLighthouses(scene) {
   postMesh.instanceMatrix.needsUpdate = true; postMesh.frustumCulled = false;
   scene.add(postMesh);
 
-  // satu spotlight nyata mengikuti beam terdekat yang menyala/diarahkan
   const spot = new THREE.SpotLight(0xffd98f, 0, 260, 0.12, 0.6, 0.6);
   scene.add(spot); scene.add(spot.target);
   return { towers, spot };
 }
 
-// tinggi pijakan tangga spiral/galeri untuk pemain, atau null bila tidak di menara
 export function towerGround(tower, x, z, playerY) {
   const dx = x - tower.isl.light.x, dz = z - tower.isl.light.z;
   const d = Math.hypot(dx, dz);
@@ -227,7 +223,6 @@ export function towerGround(tower, x, z, playerY) {
   return best;
 }
 
-// perbarui beam semua menara; lit[] dari state, aimingIndex = menara yang sedang diarahkan
 export function updateLighthouses(lh, lit, aimingIndex, time, dt, playerPos) {
   let spotTower = null, spotDist = 1e9;
   lh.towers.forEach((t, i) => {

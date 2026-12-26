@@ -70,6 +70,7 @@ export function drawMap(canvas, G, player, boat, targetIndex, big) {
     g.beginPath(); g.arc(x, y, r * 0.78, 0, 7); g.fill();
     g.fillStyle = '#69b85c';
     g.beginPath(); g.arc(x - r * 0.18, y - r * 0.15, r * 0.45, 0, 7); g.fill();
+    g.fillStyle='rgba(20,90,40,.55)';for(let k=0;k<(big?16:7);k++){const aa=k*2.4+i,dd=r*(.25+(k%5)*.13);g.beginPath();g.arc(x+Math.cos(aa)*dd,y+Math.sin(aa)*dd,big?3.2:2,0,7);g.fill()}
     const lx = P.x(isl.light.x), ly = P.y(isl.light.z);
     if (G.lit[i]) {
       const glow = g.createRadialGradient(lx, ly, 1, lx, ly, big ? 30 : 17);
@@ -89,8 +90,8 @@ export function drawMap(canvas, G, player, boat, targetIndex, big) {
     g.strokeStyle = i === targetIndex ? '#ffffff' : 'rgba(24,32,52,.7)';
     g.lineWidth = i === targetIndex ? 2.6 : 1.2;
     g.beginPath(); g.arc(lx, ly, big ? 17 : 11, 0, 7); g.stroke();
-    if (big) mapLabels.push({ x: x + (i % 2 ? 26 : -26), y: y + (i % 2 ? -r - 29 : r + 4),
-      label: `${i + 1}. ${isl.name}` });
+    if (big) { const off=[[0,24],[-72,-36],[-18,30],[-62,-38],[72,-8],[-58,-40],[58,-42],[-54,-44],[-72,-46]][i];
+      mapLabels.push({ x: x + off[0], y: y + off[1], label: `${i + 1}. ${isl.name}` }); }
   });
   g.font = 'bold 17px Georgia'; g.textAlign = 'center';
   for (const L of mapLabels) {

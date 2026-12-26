@@ -9,7 +9,6 @@ function part(geo, mat, x, y, z) {
   return m;
 }
 
-// opts: { jacket, pants, skin, hat, vest, beard, old }
 export function buildKeeper(opts = {}) {
   const jacket = M(opts.jacket ?? 0x24507e, 0.85);
   const pants = M(opts.pants ?? 0x6b4a2e, 0.95);
@@ -25,7 +24,6 @@ export function buildKeeper(opts = {}) {
     leg.add(part(new THREE.BoxGeometry(0.18, 0.13, 0.38), M(0x2e2013, 0.9), 0, -0.87, 0.08)); // sepatu bot
     g.add(leg);
   }
-  // torso jaket + rompi + kerah + kancing emas + saku + sabuk
   const torso = part(new THREE.CylinderGeometry(0.27, 0.33, 0.78, 12), jacket, 0, 1.3, 0);
   torso.scale.z = 0.78; g.add(torso);
   const vest = part(new THREE.CylinderGeometry(0.29, 0.34, 0.42, 12, 1, true),
@@ -40,7 +38,8 @@ export function buildKeeper(opts = {}) {
     g.add(part(new THREE.BoxGeometry(0.15, 0.16, 0.05), jacket, sx * 0.17, 1.12, 0.21));
   g.add(part(new THREE.CylinderGeometry(0.34, 0.34, 0.12, 12), M(0x3a2a1c, 0.9), 0, 0.96, 0));
   g.add(part(new THREE.BoxGeometry(0.15, 0.11, 0.05), M(0xc9a227, 0.35, { metalness: 0.7 }), 0, 0.96, 0.27));
-  // ransel + gulungan peta
+  const skirt=part(new THREE.CylinderGeometry(.34,.42,.34,12,1,true),jacket,0,.82,0);skirt.scale.z=.8;g.add(skirt);
+  for(const sx of[-1,1]){g.add(part(new THREE.BoxGeometry(.16,.2,.1),M(0x7a5c33,.95),sx*.3,.9,.12));const tail=part(new THREE.BoxGeometry(.13,.42,.045),M(0xd9a83c,.9),sx*.13,1.42,.27);tail.rotation.z=sx*.16;g.add(tail)}
   const pack = part(new THREE.BoxGeometry(0.46, 0.62, 0.26), M(0x7a5c33, 0.95), 0, 1.34, -0.34);
   g.add(pack);
   g.add(part(new THREE.BoxGeometry(0.5, 0.16, 0.3), M(0x5f4028, 0.95), 0, 1.68, -0.34));
@@ -56,7 +55,6 @@ export function buildKeeper(opts = {}) {
     arm.add(part(new THREE.SphereGeometry(0.095, 9, 8), skin, 0, -0.72, 0));
     g.add(arm);
   }
-  // lentera besar menyala di tangan kanan
   const lantern = new THREE.Group(); lantern.position.set(0, -0.9, 0.08);
   lantern.add(part(new THREE.CylinderGeometry(0.16, 0.19, 0.38, 8),
     M(0xffc46b, 0.3, { emissive: 0xff9a2e, emissiveIntensity: 2.2, transparent: true, opacity: 0.94 }), 0, 0, 0));
@@ -72,7 +70,6 @@ export function buildKeeper(opts = {}) {
   lantern.add(lanternLight);
   armR.add(lantern);
 
-  // kepala: wajah terbaca — mata putih+pupil, alis tebal, hidung, kumis, janggut, pipi
   const head = new THREE.Group(); head.position.y = 1.86;
   const skull = part(new THREE.SphereGeometry(0.25, 18, 14), skin, 0, 0.1, 0);
   skull.scale.set(0.92, 1.08, 0.98); head.add(skull);
@@ -92,7 +89,6 @@ export function buildKeeper(opts = {}) {
   }
   const beard = part(new THREE.SphereGeometry(0.2, 12, 10), hair, 0, -0.1, 0.08);
   beard.scale.set(0.95, opts.old ? 1.65 : 1.05, 0.82); head.add(beard);
-  // topi penjaga: mahkota + band emas + lidah depan + lencana
   const hatMat = M(opts.hat ?? 0x18304f, 0.85);
   head.add(part(new THREE.CylinderGeometry(0.25, 0.27, 0.22, 14), hatMat, 0, 0.36, 0));
   head.add(part(new THREE.CylinderGeometry(0.275, 0.285, 0.07, 14),
@@ -109,7 +105,6 @@ export function buildKeeper(opts = {}) {
   return { group: g, legL, legR, armL, armR, head, lanternLight, lanternGlow, walkPhase: 0 };
 }
 
-// animasi jalan/lari: ayunan kaki-tangan + bob badan; speed dalam m/s
 export function animateKeeper(k, speed, dt, time, grounded = true) {
   const moving = speed > 0.25;
   if (moving && grounded) k.walkPhase += dt * (4.2 + speed * 1.35);
