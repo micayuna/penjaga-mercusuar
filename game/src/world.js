@@ -5,10 +5,10 @@ import { ISLANDS, glowSprite } from './islands.js';
 export const SUN_DIR = new THREE.Vector3(-0.62, 0.34, 0.42).normalize(); // matahari senja di barat daya
 
 export function buildWorld(scene) {
-  scene.fog = new THREE.Fog(0xbdd6ea, 340, 1650); // kabut biru lembut tipis, warna dunia tetap jenuh
-  const hemi = new THREE.HemisphereLight(0xd8e9f2, 0x6b9663, 0.44);
+  scene.fog = new THREE.Fog(0xa9cbe8, 380, 1750); // kabut biru lembut tipis, warna dunia tetap jenuh
+  const hemi = new THREE.HemisphereLight(0xcfe4f5, 0x4f8a4a, 0.52);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe9c9, 0.82);
+  const sun = new THREE.DirectionalLight(0xffe3b8, 0.92);
   sun.position.copy(SUN_DIR).multiplyScalar(160);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -33,9 +33,9 @@ export function buildWorld(scene) {
       'varying vec3 vDir; uniform vec3 sunDir; uniform float storm;',
       'void main(){',
       ' float h = clamp(vDir.y, -0.08, 1.0);',
-      ' vec3 horizon = mix(vec3(0.92,0.78,0.62), vec3(0.45,0.42,0.48), storm);',
-      ' vec3 mid = mix(vec3(0.58,0.74,0.9), vec3(0.38,0.36,0.44), storm);',
-      ' vec3 zenith = mix(vec3(0.3,0.55,0.82), vec3(0.22,0.26,0.38), storm);',
+      ' vec3 horizon = mix(vec3(0.95,0.72,0.5), vec3(0.45,0.42,0.48), storm);',
+      ' vec3 mid = mix(vec3(0.42,0.66,0.92), vec3(0.38,0.36,0.44), storm);',
+      ' vec3 zenith = mix(vec3(0.16,0.42,0.78), vec3(0.22,0.26,0.38), storm);',
       ' vec3 col = mix(horizon, mid, smoothstep(0.0,0.34,h));',
       ' col = mix(col, zenith, smoothstep(0.22,0.78,h));',
       ' float s = max(dot(normalize(vDir), sunDir), 0.0);',
@@ -50,7 +50,7 @@ export function buildWorld(scene) {
   // air laut: material standar + lapisan kilau bergerak
   const waveTex = (() => { // tekstur gelombang prosedural: air tidak lagi bidang datar
     const c = document.createElement('canvas'); c.width = c.height = 256;
-    const g = c.getContext('2d'); g.fillStyle = '#2e7ea6'; g.fillRect(0, 0, 256, 256);
+    const g = c.getContext('2d'); g.fillStyle = '#1d6f9e'; g.fillRect(0, 0, 256, 256);
     const rng = seededRandom(123);
     for (let i = 0; i < 240; i++) {
       g.strokeStyle = `rgba(${150 + rng() * 70},${210 + rng() * 30},245,${0.06 + rng() * 0.16})`;
@@ -63,7 +63,7 @@ export function buildWorld(scene) {
     return t;
   })();
   const water = new THREE.Mesh(new THREE.PlaneGeometry(3200, 2400, 1, 1),
-    new THREE.MeshStandardMaterial({ map: waveTex, color: 0xe2f0f5, roughness: 0.42, metalness: 0.06,
+    new THREE.MeshStandardMaterial({ map: waveTex, color: 0xd6ecf7, roughness: 0.42, metalness: 0.06,
       transparent: true, opacity: 0.98 }));
   water.rotation.x = -Math.PI / 2; water.position.set(620, 0, -370);
   water.receiveShadow = true;

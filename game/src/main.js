@@ -21,7 +21,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.76; // turunkan blowout pasar/pasir, warna tetap jenuh soft
+renderer.toneMappingExposure = 0.84; // v6: warna lebih padat/jenuh, tetap soft tidak silau (koreksi BOS)
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(56, 1, 0.1, 5200);
 function resize() {

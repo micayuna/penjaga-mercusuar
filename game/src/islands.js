@@ -71,10 +71,10 @@ const M = (color, rough = 0.9, extra = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.02, ...extra });
 export const MAT = {
   wood: M(0x8a5a33, 0.95), woodDark: M(0x54381d, 0.95), plank: M(0xa9743f, 0.95),
-  roof: M(0xc65a32, 0.9), roofBlue: M(0x1f7a7d, 0.9), roofRed: M(0xa83a2e, 0.9), stone: M(0x8a8578, 1),
+  roof: M(0xb84a24, 0.9), roofBlue: M(0x146b73, 0.9), roofRed: M(0x9c2f22, 0.9), stone: M(0x8a8578, 1),
   cream: M(0xd9bd88, 0.95), white: M(0xe7d9bc, 0.85), red: M(0xc0392b, 0.8),
-  trunk: M(0x65452a, 1), leaf: M(0x2e7d32, 1, { flatShading: true }), leafLight: M(0x35853c, 1, { flatShading: true }),
-  pine: M(0x1e6b45, 1, { flatShading: true }), rock: M(0x7d7668, 1, { flatShading: true }),
+  trunk: M(0x65452a, 1), leaf: M(0x1f7031, 1, { flatShading: true }), leafLight: M(0x2a7d35, 1, { flatShading: true }),
+  pine: M(0x145c3a, 1, { flatShading: true }), rock: M(0x7d7668, 1, { flatShading: true }),
   windowGlow: M(0xffc46b, 0.4, { emissive: 0xff9a2e, emissiveIntensity: 1.6 }),
   lampGlow: M(0xffe2a0, 0.3, { emissive: 0xffb52e, emissiveIntensity: 1.7 }),
 };
@@ -126,8 +126,8 @@ function buildTerrain(isl) {
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const sand = new THREE.Color(0xc9a15e), grass = new THREE.Color(0x1c6b2e),
-        grassDry = new THREE.Color(0x3d8f36), grassDeep = new THREE.Color(0x145222),
+  const sand = new THREE.Color(0xd9b06a), grass = new THREE.Color(0x16652a),
+        grassDry = new THREE.Color(0x2f8430), grassDeep = new THREE.Color(0x0e4a1e),
         rock = new THREE.Color(0x8d8474),
         path = new THREE.Color(0x8a6535), under = new THREE.Color(0x7d6a44), tmp = new THREE.Color();
   const ax = isl.dock.x, az = isl.dock.z, bx = isl.light.x, bz = isl.light.z;

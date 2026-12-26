@@ -130,19 +130,35 @@ export function buildLighthouses(scene) {
     g.add(beamGroup);
     scene.add(g);
 
-    // tangga spiral luar: anak tangga + tiang pagar (instanced global di bawah)
+    // tangga spiral luar NYAMBUNG PENUH (v6, koreksi BOS: dulu anak tangga melayang/putus):
+    // 104 anak tangga tebal bertumpuk (rise 0,16 < tebal 0,34), stringer heliks di bawah
+    // tepi luar+inner, handrail heliks utuh di atas tiang, ujung atas rata lantai galeri.
     const startAng = doorAng;
     const totalAng = RAMP_TURNS * Math.PI * 2;
-    const steps = 52;
+    const steps = 104;
+    const railPts = [], stringerOut = [], stringerIn = [];
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const a = startAng + t * totalAng;
       const r = 3.45 - t * 0.35;
-      const y = baseY + 1.0 + t * (galleryY - 0.7);
+      const y = baseY + 1.1 + t * (galleryY + 0.28 - 1.1); // sejajar towerGround, rata galeri
       stepSpots.push({ x: isl.light.x + Math.sin(a) * r, y, z: isl.light.z + Math.cos(a) * r, rot: a });
-      if (i % 2 === 0) postSpots.push({
-        x: isl.light.x + Math.sin(a) * (r + 0.85), y: y + 0.55, z: isl.light.z + Math.cos(a) * (r + 0.85) });
+      if (i % 4 === 0) postSpots.push({
+        x: isl.light.x + Math.sin(a) * (r + 0.82), y: y + 0.52, z: isl.light.z + Math.cos(a) * (r + 0.82) });
+      if (i % 2 === 0 || i === steps) {
+        railPts.push(new THREE.Vector3(Math.sin(a) * (r + 0.82), y - baseY + 1.04, Math.cos(a) * (r + 0.82)));
+        stringerOut.push(new THREE.Vector3(Math.sin(a) * (r + 0.62), y - baseY - 0.3, Math.cos(a) * (r + 0.62)));
+        stringerIn.push(new THREE.Vector3(Math.sin(a) * (r - 0.78), y - baseY - 0.3, Math.cos(a) * (r - 0.78)));
+      }
     }
+    const helix = (pts, radius, mat) => {
+      const tube = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 140, radius, 6), mat);
+      tube.castShadow = true; g.add(tube);
+    };
+    helix(railPts, 0.06, MAT.woodDark);       // handrail utuh mengikuti spiral
+    helix(stringerOut, 0.13, MAT.woodDark);   // balok penyangga bawah tepi luar
+    helix(stringerIn, 0.11, MAT.woodDark);    // balok penyangga bawah tepi dalam
 
     // penanda emas di laut: arah beam yang benar
     const marker = new THREE.Group();
@@ -169,7 +185,7 @@ export function buildLighthouses(scene) {
   });
 
   const dummy = new THREE.Object3D();
-  const stepMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.85, 0.2, 0.95), MAT.plank, stepSpots.length);
+  const stepMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(2.0, 0.34, 1.05), MAT.plank, stepSpots.length);
   stepSpots.forEach((s, i) => {
     dummy.position.set(s.x, s.y, s.z); dummy.rotation.set(0, s.rot, 0); dummy.scale.setScalar(1);
     dummy.updateMatrix(); stepMesh.setMatrixAt(i, dummy.matrix);
